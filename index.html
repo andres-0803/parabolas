@@ -1,0 +1,1957 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Laboratorio Interactivo de Parábolas</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fuente Inter y JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      padding-bottom: env(safe-area-inset-bottom);
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
+    }
+    /* Estilos suaves y amigables al tacto para sliders */
+    input[type='range'] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 10px;
+      border-radius: 9999px;
+      background: #e2e8f0;
+      outline: none;
+      touch-action: pan-y;
+    }
+    input[type='range']::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      cursor: pointer;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+      transition: transform 0.12s ease;
+    }
+    input[type='range']::-webkit-slider-thumb:hover,
+    input[type='range']::-webkit-slider-thumb:active {
+      transform: scale(1.12);
+    }
+    .slider-h::-webkit-slider-thumb { background: #0284c7; }
+    .slider-k::-webkit-slider-thumb { background: #7c3aed; }
+    .slider-p::-webkit-slider-thumb { background: #ea580c; }
+    .slider-h::-moz-range-thumb { background: #0284c7; border: 3px solid #fff; width: 28px; height: 28px; border-radius: 50%; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28); }
+    .slider-k::-moz-range-thumb { background: #7c3aed; border: 3px solid #fff; width: 28px; height: 28px; border-radius: 50%; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28); }
+    .slider-p::-moz-range-thumb { background: #ea580c; border: 3px solid #fff; width: 28px; height: 28px; border-radius: 50%; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28); }
+
+    /* Evitar selección, scroll y pull-to-refresh al arrastrar en el canvas */
+    #parabolaCanvas {
+      touch-action: none;
+      overscroll-behavior: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col overflow-x-hidden">
+
+  <!-- ========================================================= -->
+  <!-- ENCABEZADO Y NAVEGACIÓN                                   -->
+  <!-- ========================================================= -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <!-- Logotipo y Título -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 text-white flex items-center justify-center shadow-sm shrink-0">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 20 Q 12 2 20 20" />
+            <circle cx="12" cy="11" r="1.5" fill="currentColor" />
+            <line x1="3" y1="20" x2="21" y2="20" stroke-dasharray="2 2" stroke-opacity="0.6" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 leading-tight">
+            Laboratorio Interactivo de Parábolas
+          </h1>
+          <p class="text-xs text-slate-500 font-medium">
+            Geometría Analítica • Exploración visual, ecuaciones y práctica
+          </p>
+        </div>
+      </div>
+
+      <!-- Pestañas de Navegación -->
+      <nav class="flex bg-slate-100 p-1 rounded-xl self-start md:self-auto w-full md:w-auto overflow-x-auto" aria-label="Modos de la aplicación">
+        <button id="tab-explore" onclick="switchTab('explore')" class="tab-btn flex-1 md:flex-none min-h-[44px] px-4 py-2 rounded-lg text-sm font-semibold transition-all whitespace-nowrap bg-white text-indigo-700 shadow-sm">
+          Explorar
+        </button>
+        <button id="tab-guide" onclick="switchTab('guide')" class="tab-btn flex-1 md:flex-none min-h-[44px] px-4 py-2 rounded-lg text-sm font-semibold transition-all whitespace-nowrap text-slate-600 hover:text-slate-900">
+          Guía de Casos y Partes
+        </button>
+        <button id="tab-challenge" onclick="switchTab('challenge')" class="tab-btn flex-1 md:flex-none min-h-[44px] px-4 py-2 rounded-lg text-sm font-semibold transition-all whitespace-nowrap text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1.5">
+          <span>Modo Desafío</span>
+          <span id="nav-streak-badge" class="hidden bg-amber-100 text-amber-800 text-xs font-bold px-1.5 py-0.5 rounded-full">0</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Contenido Principal -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-5">
+
+    <!-- ========================================================= -->
+    <!-- VISTA 1 y 3: EXPLORAR + MODO DESAFÍO (Comparten el Canvas) -->
+    <!-- ========================================================= -->
+    <section id="view-workspace" class="space-y-4">
+
+      <!-- Banner del Modo Desafío (solo visible en pestaña Desafío) -->
+      <div id="challenge-panel" class="hidden bg-gradient-to-r from-indigo-900 via-indigo-800 to-slate-900 text-white rounded-2xl p-4 sm:p-5 shadow-md border border-indigo-700">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div class="space-y-1.5 flex-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-amber-400 text-slate-950">
+                Reto #<span id="challenge-number">1</span>
+              </span>
+              <span class="text-xs font-medium text-indigo-200">
+                Usa los controles o arrastra el Vértice (V) y el Foco (F) en el plano
+              </span>
+            </div>
+            <p id="challenge-prompt" class="text-base sm:text-lg font-bold text-white leading-snug">
+              Cargando desafío...
+            </p>
+            <p id="challenge-hint-text" class="hidden text-sm text-amber-200 bg-indigo-950/60 border border-amber-400/30 rounded-lg px-3 py-2 mt-2"></p>
+            <div id="challenge-feedback" class="hidden text-sm rounded-lg px-3 py-2 mt-2 font-medium"></div>
+          </div>
+
+          <!-- Estadísticas y botones del desafío -->
+          <div class="flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end gap-2.5 shrink-0">
+            <div class="flex items-center justify-center gap-3 bg-white/10 rounded-xl px-3.5 py-2 text-sm">
+              <div class="text-center">
+                <div class="text-[11px] uppercase tracking-wider text-indigo-200">Puntos</div>
+                <div id="challenge-score" class="font-extrabold text-lg leading-none">0</div>
+              </div>
+              <div class="w-px h-7 bg-white/20"></div>
+              <div class="text-center">
+                <div class="text-[11px] uppercase tracking-wider text-indigo-200">Racha</div>
+                <div id="challenge-streak" class="font-extrabold text-lg leading-none text-amber-300">0</div>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="toggleChallengeHint()" class="min-h-[44px] px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-sm font-semibold transition">
+                Pista
+              </button>
+              <button id="btn-check-challenge" onclick="checkChallenge()" class="min-h-[44px] px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-sm font-bold shadow-sm transition">
+                Comprobar respuesta
+              </button>
+              <button onclick="nextChallenge()" class="min-h-[44px] px-4 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-sm font-semibold transition">
+                Siguiente reto
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Layout Principal: Canvas a la izquierda + Controles y Ecuaciones a la derecha -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start">
+
+        <!-- COLUMNA IZQUIERDA: PLANO CARTESIANO + TOGGLES -->
+        <div class="lg:col-span-7 xl:col-span-8 space-y-3 sm:space-y-4">
+          <!-- Contenedor del Canvas -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <!-- Barra superior del plano -->
+            <div class="px-3 sm:px-4 py-2 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-700">
+                <span class="inline-block w-2.5 h-2.5 rounded-full bg-blue-600 shrink-0"></span>
+                <span>Plano Cartesiano</span>
+                <span class="hidden sm:inline text-xs font-normal text-slate-500">— Arrastra V, F o P • Pellizca para zoom</span>
+              </div>
+              <!-- Botones de Zoom y Vista (área táctil >= 44x44px) -->
+              <div class="flex items-center gap-1.5">
+                <button onclick="zoomCanvas(1.2)" title="Acercar" aria-label="Acercar" class="min-w-[44px] min-h-[44px] rounded-xl bg-white border border-slate-300 hover:bg-slate-100 active:bg-slate-200 text-slate-700 text-lg font-bold flex items-center justify-center transition">
+                  +
+                </button>
+                <button onclick="zoomCanvas(1 / 1.2)" title="Alejar" aria-label="Alejar" class="min-w-[44px] min-h-[44px] rounded-xl bg-white border border-slate-300 hover:bg-slate-100 active:bg-slate-200 text-slate-700 text-lg font-bold flex items-center justify-center transition">
+                  −
+                </button>
+                <button onclick="resetCamera()" title="Restablecer vista" class="min-h-[44px] px-3 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 active:bg-slate-200 text-slate-700 text-xs font-semibold transition">
+                  Centrar
+                </button>
+                <button id="btn-expand-canvas" onclick="toggleCanvasExpand()" title="Ampliar o reducir altura del gráfico" aria-label="Ampliar o reducir altura del gráfico" class="lg:hidden min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 active:bg-indigo-200 text-indigo-700 text-xs font-bold flex items-center justify-center transition">
+                  ⤢
+                </button>
+              </div>
+            </div>
+
+            <!-- Lienzo HTML5 Canvas -->
+            <div id="canvas-wrapper" class="relative w-full h-[46dvh] min-h-[300px] sm:h-[520px] lg:h-[580px] bg-white transition-[height] duration-200">
+              <canvas id="parabolaCanvas" class="w-full h-full block cursor-grab"></canvas>
+
+              <!-- Etiqueta flotante desplazada hacia arriba del dedo al arrastrar V, F o P -->
+              <div id="drag-tooltip" class="hidden pointer-events-none absolute z-20 -translate-x-1/2 bg-slate-900/95 text-white font-mono text-xs sm:text-sm font-bold px-3 py-1.5 rounded-full shadow-lg border border-white/20 whitespace-nowrap"></div>
+
+              <!-- Etiqueta flotante de Lugar Geométrico (cuando está activo) -->
+              <div id="locus-badge" class="hidden absolute top-3 left-3 bg-amber-50/95 backdrop-blur-sm border border-amber-300 rounded-xl px-3 py-2 shadow-sm text-xs sm:text-sm max-w-[calc(100%-24px)]">
+                <div class="font-bold text-amber-900 flex flex-wrap items-center gap-1.5">
+                  <span>Propiedad:</span>
+                  <span id="locus-distances" class="font-mono text-amber-800">d(P, F) = d(P, D)</span>
+                </div>
+                <div class="text-[11px] text-amber-700 mt-0.5">Arrastra el punto naranja P sobre la curva</div>
+              </div>
+
+              <!-- Aviso pedagógico si p intenta ser 0 -->
+              <div id="zero-p-toast" class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 bg-slate-900/95 text-white text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-lg max-w-[92%] sm:max-w-md text-center">
+                Con <span class="font-mono font-bold text-orange-400">p = 0</span> no se forma una parábola, sino una recta degenerada. Se ajustó automáticamente.
+              </div>
+            </div>
+
+            <!-- Barra compacta de Ecuación Canónica en vivo (solo en móvil/tablet) -->
+            <div class="lg:hidden px-3.5 py-2.5 bg-indigo-50/90 border-t border-indigo-100 flex items-center justify-between gap-2">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-700 shrink-0">Canónica</span>
+              <div id="mobile-eq-live" class="font-mono text-sm font-bold text-slate-900 text-right truncate"></div>
+            </div>
+
+            <!-- Barra de interruptores (Toggles) de elementos visuales -->
+            <div class="p-3 sm:p-3.5 bg-slate-50 border-t border-slate-200">
+              <div class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+                Elementos visibles en el gráfico
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <label class="inline-flex items-center gap-1.5 min-h-[44px] px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold cursor-pointer hover:border-blue-400 transition">
+                  <input type="checkbox" checked onchange="toggleElement('parabola', this.checked)" class="accent-blue-600 rounded w-4 h-4" />
+                  <span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span> Parábola
+                </label>
+                <label class="inline-flex items-center gap-1.5 min-h-[44px] px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold cursor-pointer hover:border-sky-400 transition">
+                  <input type="checkbox" checked onchange="toggleElement('vertex', this.checked)" class="accent-sky-600 rounded w-4 h-4" />
+                  <span class="w-2.5 h-2.5 rounded-full bg-sky-600"></span> Vértice V(h,k)
+                </label>
+                <label class="inline-flex items-center gap-1.5 min-h-[44px] px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold cursor-pointer hover:border-orange-400 transition">
+                  <input type="checkbox" checked onchange="toggleElement('focus', this.checked)" class="accent-orange-600 rounded w-4 h-4" />
+                  <span class="w-2.5 h-2.5 rounded-full bg-orange-600"></span> Foco F
+                </label>
+                <label class="inline-flex items-center gap-1.5 min-h-[44px] px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold cursor-pointer hover:border-rose-400 transition">
+                  <input type="checkbox" checked onchange="toggleElement('directrix', this.checked)" class="accent-rose-600 rounded w-4 h-4" />
+                  <span class="w-2.5 h-2.5 rounded-full bg-rose-600"></span> Directriz
+                </label>
+                <label class="inline-flex items-center gap-1.5 min-h-[44px] px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold cursor-pointer hover:border-purple-400 transition">
+                  <input type="checkbox" checked onchange="toggleElement('axis', this.checked)" class="accent-purple-600 rounded w-4 h-4" />
+                  <span class="w-2.5 h-2.5 rounded-full bg-purple-600"></span> Eje de simetría
+                </label>
+                <label class="inline-flex items-center gap-1.5 min-h-[44px] px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold cursor-pointer hover:border-emerald-400 transition">
+                  <input type="checkbox" checked onchange="toggleElement('latusRectum', this.checked)" class="accent-emerald-600 rounded w-4 h-4" />
+                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span> Lado Recto |4p|
+                </label>
+                <label class="inline-flex items-center gap-1.5 min-h-[44px] px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold cursor-pointer hover:border-teal-400 transition">
+                  <input type="checkbox" checked onchange="toggleElement('focalDist', this.checked)" class="accent-teal-600 rounded w-4 h-4" />
+                  <span class="w-2.5 h-2.5 rounded-full bg-teal-600"></span> Distancia focal p
+                </label>
+                <label class="inline-flex items-center gap-1.5 min-h-[44px] px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-300 text-xs font-bold text-amber-900 cursor-pointer hover:bg-amber-100 transition">
+                  <input id="chk-locus" type="checkbox" onchange="toggleElement('locus', this.checked)" class="accent-amber-600 rounded w-4 h-4" />
+                  <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Punto P (Lugar Geométrico)
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Explicación Dinámica Pedagógica -->
+          <div id="dynamic-explanation-card" class="bg-indigo-50 border border-indigo-200 rounded-2xl p-4 flex items-start gap-3">
+            <div class="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0 mt-0.5 font-bold">
+              i
+            </div>
+            <div>
+              <h2 class="text-sm font-bold text-indigo-950">Interpretación en vivo</h2>
+              <p id="dynamic-explanation" class="text-sm text-indigo-900 mt-0.5 leading-relaxed"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- COLUMNA DERECHA: CONTROLES, ECUACIONES Y TABLA DE ELEMENTOS -->
+        <div class="lg:col-span-5 xl:col-span-4 space-y-4">
+
+          <!-- Sub-pestañas rápidas solo para móvil/tablet -->
+          <div class="lg:hidden grid grid-cols-3 bg-slate-200/80 p-1 rounded-2xl gap-1" role="tablist" aria-label="Paneles de parámetros">
+            <button id="subtab-controls" onclick="switchMobileSubtab('controls')" class="min-h-[44px] rounded-xl text-xs sm:text-sm font-bold bg-white text-indigo-700 shadow-sm transition">
+              Controles
+            </button>
+            <button id="subtab-equations" onclick="switchMobileSubtab('equations')" class="min-h-[44px] rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition">
+              Ecuaciones
+            </button>
+            <button id="subtab-elements" onclick="switchMobileSubtab('elements')" class="min-h-[44px] rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition">
+              Elementos
+            </button>
+          </div>
+
+          <!-- Tarjeta de Controles de Orientación y Parámetros -->
+          <div id="controls-card" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-base font-bold text-slate-900">Controles y Parámetros</h2>
+              <button onclick="centerOrigin()" class="min-h-[44px] text-xs font-semibold text-indigo-700 hover:text-indigo-900 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 rounded-xl transition">
+                Centrar en (0, 0)
+              </button>
+            </div>
+
+            <!-- Selector de Tipo de Eje -->
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-1.5">Tipo de eje de simetría</span>
+              <div class="grid grid-cols-2 gap-2">
+                <button id="btn-axis-vertical" onclick="setOrientation('vertical')" class="min-h-[44px] py-2 px-3 rounded-xl text-sm font-semibold border transition flex items-center justify-center gap-1.5">
+                  <span>↕</span> Vertical (x²)
+                </button>
+                <button id="btn-axis-horizontal" onclick="setOrientation('horizontal')" class="min-h-[44px] py-2 px-3 rounded-xl text-sm font-semibold border transition flex items-center justify-center gap-1.5">
+                  <span>↔</span> Horizontal (y²)
+                </button>
+              </div>
+            </div>
+
+            <!-- 4 Botones Rápidos de Casos -->
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-1.5">Casos rápidos de apertura</span>
+              <div class="grid grid-cols-2 gap-2">
+                <button id="btn-case-up" onclick="applyQuickCase('vertical', 2)" class="case-btn min-h-[44px] py-2 px-2.5 rounded-xl border border-slate-200 hover:border-indigo-400 bg-slate-50 hover:bg-indigo-50 text-xs font-semibold text-slate-800 transition flex items-center justify-center gap-1.5">
+                  <span class="text-base leading-none">↑</span> Abre Arriba
+                </button>
+                <button id="btn-case-down" onclick="applyQuickCase('vertical', -2)" class="case-btn min-h-[44px] py-2 px-2.5 rounded-xl border border-slate-200 hover:border-indigo-400 bg-slate-50 hover:bg-indigo-50 text-xs font-semibold text-slate-800 transition flex items-center justify-center gap-1.5">
+                  <span class="text-base leading-none">↓</span> Abre Abajo
+                </button>
+                <button id="btn-case-right" onclick="applyQuickCase('horizontal', 2)" class="case-btn min-h-[44px] py-2 px-2.5 rounded-xl border border-slate-200 hover:border-indigo-400 bg-slate-50 hover:bg-indigo-50 text-xs font-semibold text-slate-800 transition flex items-center justify-center gap-1.5">
+                  <span class="text-base leading-none">→</span> Abre Derecha
+                </button>
+                <button id="btn-case-left" onclick="applyQuickCase('horizontal', -2)" class="case-btn min-h-[44px] py-2 px-2.5 rounded-xl border border-slate-200 hover:border-indigo-400 bg-slate-50 hover:bg-indigo-50 text-xs font-semibold text-slate-800 transition flex items-center justify-center gap-1.5">
+                  <span class="text-base leading-none">←</span> Abre Izquierda
+                </button>
+              </div>
+            </div>
+
+            <!-- Sliders h, k, p con botones finos - y + -->
+            <div class="space-y-4 pt-2 border-t border-slate-100">
+              <!-- Parámetro h -->
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-2">
+                  <label for="slider-h" class="text-sm font-bold text-sky-700 flex items-center gap-1.5">
+                    <span class="px-1.5 py-0.5 rounded bg-sky-100 font-mono">h</span>
+                    <span class="text-xs font-medium text-slate-600">Vértice X</span>
+                  </label>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="stepParam('h', -0.5)" aria-label="Disminuir h en 0.5" class="min-w-[44px] min-h-[44px] rounded-xl bg-sky-50 hover:bg-sky-100 active:bg-sky-200 border border-sky-200 text-sky-800 font-bold text-lg flex items-center justify-center transition">−</button>
+                    <input id="input-h" type="number" min="-8" max="8" step="0.5" value="0" class="w-16 min-h-[44px] text-center font-mono text-base font-bold text-sky-700 bg-sky-50 border border-sky-200 rounded-xl px-1 focus:outline-none focus:ring-2 focus:ring-sky-500" />
+                    <button type="button" onclick="stepParam('h', 0.5)" aria-label="Aumentar h en 0.5" class="min-w-[44px] min-h-[44px] rounded-xl bg-sky-50 hover:bg-sky-100 active:bg-sky-200 border border-sky-200 text-sky-800 font-bold text-lg flex items-center justify-center transition">+</button>
+                  </div>
+                </div>
+                <input id="slider-h" type="range" min="-8" max="8" step="0.5" value="0" class="w-full slider-h" />
+              </div>
+
+              <!-- Parámetro k -->
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-2">
+                  <label for="slider-k" class="text-sm font-bold text-purple-700 flex items-center gap-1.5">
+                    <span class="px-1.5 py-0.5 rounded bg-purple-100 font-mono">k</span>
+                    <span class="text-xs font-medium text-slate-600">Vértice Y</span>
+                  </label>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="stepParam('k', -0.5)" aria-label="Disminuir k en 0.5" class="min-w-[44px] min-h-[44px] rounded-xl bg-purple-50 hover:bg-purple-100 active:bg-purple-200 border border-purple-200 text-purple-800 font-bold text-lg flex items-center justify-center transition">−</button>
+                    <input id="input-k" type="number" min="-8" max="8" step="0.5" value="0" class="w-16 min-h-[44px] text-center font-mono text-base font-bold text-purple-700 bg-purple-50 border border-purple-200 rounded-xl px-1 focus:outline-none focus:ring-2 focus:ring-purple-500" />
+                    <button type="button" onclick="stepParam('k', 0.5)" aria-label="Aumentar k en 0.5" class="min-w-[44px] min-h-[44px] rounded-xl bg-purple-50 hover:bg-purple-100 active:bg-purple-200 border border-purple-200 text-purple-800 font-bold text-lg flex items-center justify-center transition">+</button>
+                  </div>
+                </div>
+                <input id="slider-k" type="range" min="-8" max="8" step="0.5" value="0" class="w-full slider-k" />
+              </div>
+
+              <!-- Parámetro p -->
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-2">
+                  <label for="slider-p" class="text-sm font-bold text-orange-700 flex items-center gap-1.5">
+                    <span class="px-1.5 py-0.5 rounded bg-orange-100 font-mono">p</span>
+                    <span class="text-xs font-medium text-slate-600">Parámetro focal</span>
+                  </label>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="stepParam('p', -0.5)" aria-label="Disminuir p en 0.5" class="min-w-[44px] min-h-[44px] rounded-xl bg-orange-50 hover:bg-orange-100 active:bg-orange-200 border border-orange-200 text-orange-800 font-bold text-lg flex items-center justify-center transition">−</button>
+                    <input id="input-p" type="number" min="-5" max="5" step="0.25" value="2" class="w-16 min-h-[44px] text-center font-mono text-base font-bold text-orange-700 bg-orange-50 border border-orange-200 rounded-xl px-1 focus:outline-none focus:ring-2 focus:ring-orange-500" />
+                    <button type="button" onclick="stepParam('p', 0.5)" aria-label="Aumentar p en 0.5" class="min-w-[44px] min-h-[44px] rounded-xl bg-orange-50 hover:bg-orange-100 active:bg-orange-200 border border-orange-200 text-orange-800 font-bold text-lg flex items-center justify-center transition">+</button>
+                  </div>
+                </div>
+                <input id="slider-p" type="range" min="-5" max="5" step="0.25" value="2" class="w-full slider-p" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Tarjeta de Ecuaciones en Tiempo Real -->
+          <div id="equations-card" class="hidden lg:block bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+            <h2 class="text-base font-bold text-slate-900">Ecuaciones en Vivo</h2>
+
+            <!-- Ecuación Canónica -->
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Ecuación Canónica (Ordinaria)</span>
+                <span id="eq-canonical-simple" class="font-mono text-[11px] font-semibold text-orange-700 bg-orange-50 px-2 py-0.5 rounded"></span>
+              </div>
+              <div id="eq-canonical-colored" class="font-mono text-base font-bold text-slate-900 break-words"></div>
+            </div>
+
+            <!-- Ecuación General -->
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">Ecuación General</span>
+              <div id="eq-general" class="font-mono text-sm font-semibold text-slate-800 break-words"></div>
+            </div>
+
+            <!-- Ecuación Despejada -->
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Forma Despejada</span>
+                <span id="eq-a-relation" class="font-mono text-[11px] font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded"></span>
+              </div>
+              <div id="eq-function" class="font-mono text-sm font-semibold text-slate-800 break-words"></div>
+            </div>
+          </div>
+
+          <!-- Tabla Resumen de Elementos -->
+          <div id="elements-card" class="hidden lg:block bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+            <h2 class="text-base font-bold text-slate-900 mb-3">Elementos de la Parábola</h2>
+            <dl class="divide-y divide-slate-100 text-sm">
+              <div class="py-2 flex justify-between gap-2">
+                <dt class="text-slate-500 font-medium">Orientación</dt>
+                <dd id="el-orientation" class="font-bold text-slate-900 text-right"></dd>
+              </div>
+              <div class="py-2 flex justify-between gap-2">
+                <dt class="text-slate-500 font-medium flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-sky-600"></span> Vértice V(h, k)
+                </dt>
+                <dd id="el-vertex" class="font-mono font-bold text-sky-700 text-right"></dd>
+              </div>
+              <div class="py-2 flex justify-between gap-2">
+                <dt class="text-slate-500 font-medium flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-orange-600"></span> Foco F
+                </dt>
+                <dd id="el-focus" class="font-mono font-bold text-orange-700 text-right"></dd>
+              </div>
+              <div class="py-2 flex justify-between gap-2">
+                <dt class="text-slate-500 font-medium flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-rose-600"></span> Directriz
+                </dt>
+                <dd id="el-directrix" class="font-mono font-bold text-rose-700 text-right"></dd>
+              </div>
+              <div class="py-2 flex justify-between gap-2">
+                <dt class="text-slate-500 font-medium flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-purple-600"></span> Eje de simetría
+                </dt>
+                <dd id="el-axis" class="font-mono font-bold text-purple-700 text-right"></dd>
+              </div>
+              <div class="py-2 flex justify-between gap-2">
+                <dt class="text-slate-500 font-medium flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-teal-600"></span> Distancia focal |p|
+                </dt>
+                <dd id="el-focal-dist" class="font-mono font-bold text-teal-700 text-right"></dd>
+              </div>
+              <div class="py-2 flex justify-between gap-2">
+                <dt class="text-slate-500 font-medium flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-emerald-600"></span> Lado Recto |4p|
+                </dt>
+                <dd id="el-lr-length" class="font-mono font-bold text-emerald-700 text-right"></dd>
+              </div>
+              <div class="py-2 flex justify-between gap-2">
+                <dt class="text-slate-500 font-medium flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-emerald-200"></span> Extremos del Lado Recto
+                </dt>
+                <dd id="el-lr-ends" class="font-mono font-bold text-emerald-700 text-right text-xs sm:text-sm"></dd>
+              </div>
+            </dl>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VISTA 2: GUÍA DE CASOS Y PARTES                           -->
+    <!-- ========================================================= -->
+    <section id="view-guide" class="hidden space-y-8">
+      <!-- Encabezado de la Guía -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+        <h2 class="text-2xl font-extrabold text-slate-900">Los 4 Casos de la Parábola</h2>
+        <p class="text-slate-600 mt-1 text-sm sm:text-base">
+          La orientación de una parábola depende de qué variable está elevada al cuadrado y del signo del parámetro focal <span class="font-mono font-bold text-orange-700">p</span>. Haz clic en cualquier tarjeta para cargarla en el plano interactivo.
+        </p>
+
+        <!-- Cuadrícula de los 4 Casos -->
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 mt-6">
+
+          <!-- Caso 1: Arriba -->
+          <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 flex flex-col justify-between hover:border-indigo-400 hover:shadow-md transition">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-sm font-extrabold text-slate-900">1. Abre Arriba</span>
+                <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">p &gt; 0</span>
+              </div>
+              <!-- Mini diagrama SVG -->
+              <div class="bg-white rounded-xl border border-slate-200 p-2 mb-3 flex justify-center">
+                <svg class="w-28 h-24" viewBox="0 0 120 100">
+                  <line x1="60" y1="5" x2="60" y2="95" stroke="#9333ea" stroke-dasharray="3 3" stroke-width="1.5"/>
+                  <line x1="15" y1="82" x2="105" y2="82" stroke="#e11d48" stroke-dasharray="4 2" stroke-width="2"/>
+                  <path d="M 20 15 Q 60 115 100 15" fill="none" stroke="#2563eb" stroke-width="3" stroke-linecap="round"/>
+                  <circle cx="60" cy="65" r="3.5" fill="#0284c7"/>
+                  <circle cx="60" cy="48" r="3.5" fill="#ea580c"/>
+                  <text x="66" y="51" font-size="10" font-weight="bold" fill="#ea580c">F</text>
+                  <text x="66" y="70" font-size="10" font-weight="bold" fill="#0284c7">V</text>
+                </svg>
+              </div>
+              <div class="space-y-1.5 text-xs">
+                <div class="font-mono font-bold text-indigo-900 bg-indigo-50 px-2 py-1 rounded text-center">(x - h)² = 4p(y - k)</div>
+                <div><span class="font-semibold text-slate-600">Eje:</span> Vertical (x = h)</div>
+                <div><span class="font-semibold text-slate-600">Foco:</span> <span class="font-mono">F(h, k + p)</span></div>
+                <div><span class="font-semibold text-slate-600">Directriz:</span> <span class="font-mono">y = k - p</span></div>
+              </div>
+            </div>
+            <button onclick="loadCaseFromGuide('vertical', 2)" class="mt-4 w-full min-h-[44px] py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold transition">
+              Cargar este caso en el gráfico
+            </button>
+          </div>
+
+          <!-- Caso 2: Abajo -->
+          <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 flex flex-col justify-between hover:border-indigo-400 hover:shadow-md transition">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-sm font-extrabold text-slate-900">2. Abre Abajo</span>
+                <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-800">p &lt; 0</span>
+              </div>
+              <div class="bg-white rounded-xl border border-slate-200 p-2 mb-3 flex justify-center">
+                <svg class="w-28 h-24" viewBox="0 0 120 100">
+                  <line x1="60" y1="5" x2="60" y2="95" stroke="#9333ea" stroke-dasharray="3 3" stroke-width="1.5"/>
+                  <line x1="15" y1="18" x2="105" y2="18" stroke="#e11d48" stroke-dasharray="4 2" stroke-width="2"/>
+                  <path d="M 20 85 Q 60 -15 100 85" fill="none" stroke="#2563eb" stroke-width="3" stroke-linecap="round"/>
+                  <circle cx="60" cy="35" r="3.5" fill="#0284c7"/>
+                  <circle cx="60" cy="52" r="3.5" fill="#ea580c"/>
+                  <text x="66" y="55" font-size="10" font-weight="bold" fill="#ea580c">F</text>
+                  <text x="66" y="34" font-size="10" font-weight="bold" fill="#0284c7">V</text>
+                </svg>
+              </div>
+              <div class="space-y-1.5 text-xs">
+                <div class="font-mono font-bold text-indigo-900 bg-indigo-50 px-2 py-1 rounded text-center">(x - h)² = 4p(y - k)</div>
+                <div><span class="font-semibold text-slate-600">Eje:</span> Vertical (x = h)</div>
+                <div><span class="font-semibold text-slate-600">Foco:</span> <span class="font-mono">F(h, k + p)</span></div>
+                <div><span class="font-semibold text-slate-600">Directriz:</span> <span class="font-mono">y = k - p</span></div>
+              </div>
+            </div>
+            <button onclick="loadCaseFromGuide('vertical', -2)" class="mt-4 w-full min-h-[44px] py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold transition">
+              Cargar este caso en el gráfico
+            </button>
+          </div>
+
+          <!-- Caso 3: Derecha -->
+          <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 flex flex-col justify-between hover:border-indigo-400 hover:shadow-md transition">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-sm font-extrabold text-slate-900">3. Abre Derecha</span>
+                <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">p &gt; 0</span>
+              </div>
+              <div class="bg-white rounded-xl border border-slate-200 p-2 mb-3 flex justify-center">
+                <svg class="w-28 h-24" viewBox="0 0 120 100">
+                  <line x1="5" y1="50" x2="115" y2="50" stroke="#9333ea" stroke-dasharray="3 3" stroke-width="1.5"/>
+                  <line x1="22" y1="10" x2="22" y2="90" stroke="#e11d48" stroke-dasharray="4 2" stroke-width="2"/>
+                  <path d="M 100 12 Q -10 50 100 88" fill="none" stroke="#2563eb" stroke-width="3" stroke-linecap="round"/>
+                  <circle cx="45" cy="50" r="3.5" fill="#0284c7"/>
+                  <circle cx="65" cy="50" r="3.5" fill="#ea580c"/>
+                  <text x="63" y="42" font-size="10" font-weight="bold" fill="#ea580c">F</text>
+                  <text x="38" y="42" font-size="10" font-weight="bold" fill="#0284c7">V</text>
+                </svg>
+              </div>
+              <div class="space-y-1.5 text-xs">
+                <div class="font-mono font-bold text-indigo-900 bg-indigo-50 px-2 py-1 rounded text-center">(y - k)² = 4p(x - h)</div>
+                <div><span class="font-semibold text-slate-600">Eje:</span> Horizontal (y = k)</div>
+                <div><span class="font-semibold text-slate-600">Foco:</span> <span class="font-mono">F(h + p, k)</span></div>
+                <div><span class="font-semibold text-slate-600">Directriz:</span> <span class="font-mono">x = h - p</span></div>
+              </div>
+            </div>
+            <button onclick="loadCaseFromGuide('horizontal', 2)" class="mt-4 w-full min-h-[44px] py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold transition">
+              Cargar este caso en el gráfico
+            </button>
+          </div>
+
+          <!-- Caso 4: Izquierda -->
+          <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 flex flex-col justify-between hover:border-indigo-400 hover:shadow-md transition">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-sm font-extrabold text-slate-900">4. Abre Izquierda</span>
+                <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-800">p &lt; 0</span>
+              </div>
+              <div class="bg-white rounded-xl border border-slate-200 p-2 mb-3 flex justify-center">
+                <svg class="w-28 h-24" viewBox="0 0 120 100">
+                  <line x1="5" y1="50" x2="115" y2="50" stroke="#9333ea" stroke-dasharray="3 3" stroke-width="1.5"/>
+                  <line x1="98" y1="10" x2="98" y2="90" stroke="#e11d48" stroke-dasharray="4 2" stroke-width="2"/>
+                  <path d="M 20 12 Q 130 50 20 88" fill="none" stroke="#2563eb" stroke-width="3" stroke-linecap="round"/>
+                  <circle cx="75" cy="50" r="3.5" fill="#0284c7"/>
+                  <circle cx="55" cy="50" r="3.5" fill="#ea580c"/>
+                  <text x="50" y="42" font-size="10" font-weight="bold" fill="#ea580c">F</text>
+                  <text x="74" y="42" font-size="10" font-weight="bold" fill="#0284c7">V</text>
+                </svg>
+              </div>
+              <div class="space-y-1.5 text-xs">
+                <div class="font-mono font-bold text-indigo-900 bg-indigo-50 px-2 py-1 rounded text-center">(y - k)² = 4p(x - h)</div>
+                <div><span class="font-semibold text-slate-600">Eje:</span> Horizontal (y = k)</div>
+                <div><span class="font-semibold text-slate-600">Foco:</span> <span class="font-mono">F(h + p, k)</span></div>
+                <div><span class="font-semibold text-slate-600">Directriz:</span> <span class="font-mono">x = h - p</span></div>
+              </div>
+            </div>
+            <button onclick="loadCaseFromGuide('horizontal', -2)" class="mt-4 w-full min-h-[44px] py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold transition">
+              Cargar este caso en el gráfico
+            </button>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Glosario Visual de Partes y Parámetros -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Partes de la Parábola -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+          <h3 class="text-xl font-extrabold text-slate-900">Partes Fundamentales</h3>
+          <div class="space-y-3 text-sm">
+            <div class="p-3 rounded-xl bg-sky-50 border border-sky-200">
+              <div class="font-bold text-sky-900">Vértice V(h, k)</div>
+              <p class="text-sky-800 mt-0.5">Es el punto extremo donde la parábola cambia de dirección. Se encuentra exactamente a la mitad entre el foco y la directriz.</p>
+            </div>
+            <div class="p-3 rounded-xl bg-orange-50 border border-orange-200">
+              <div class="font-bold text-orange-900">Foco F</div>
+              <p class="text-orange-800 mt-0.5">Es un punto fijo ubicado dentro de la abertura de la parábola, a una distancia |p| del vértice.</p>
+            </div>
+            <div class="p-3 rounded-xl bg-rose-50 border border-rose-200">
+              <div class="font-bold text-rose-900">Directriz (D)</div>
+              <p class="text-rose-800 mt-0.5">Recta fija perpendicular al eje de simetría, ubicada fuera de la curva a la misma distancia |p| del vértice. Todo punto P de la parábola cumple d(P, F) = d(P, D).</p>
+            </div>
+            <div class="p-3 rounded-xl bg-purple-50 border border-purple-200">
+              <div class="font-bold text-purple-900">Eje de Simetría</div>
+              <p class="text-purple-800 mt-0.5">Recta que pasa por el vértice y el foco, dividiendo la parábola en dos mitades exactamente simétricas.</p>
+            </div>
+            <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+              <div class="font-bold text-emerald-900">Lado Recto (LR = |4p|)</div>
+              <p class="text-emerald-800 mt-0.5">Segmento perpendicular al eje de simetría que pasa por el foco y une los extremos L y R sobre la parábola. Mide exactamente |4p| y nos indica qué tan ancha es la curva.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Efecto de h, k y p -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+          <h3 class="text-xl font-extrabold text-slate-900">¿Cómo influyen h, k y p?</h3>
+          <div class="space-y-4 text-sm text-slate-700">
+            <div class="flex gap-3 items-start">
+              <span class="w-9 h-9 rounded-xl bg-sky-100 text-sky-800 font-mono font-extrabold flex items-center justify-center shrink-0">h</span>
+              <div>
+                <div class="font-bold text-slate-900">Traslación Horizontal</div>
+                <p class="mt-0.5">Mueve toda la parábola hacia la <strong>derecha</strong> (si aumenta h) o hacia la <strong>izquierda</strong> (si disminuye h) sin cambiar su forma ni su abertura.</p>
+              </div>
+            </div>
+            <div class="flex gap-3 items-start">
+              <span class="w-9 h-9 rounded-xl bg-purple-100 text-purple-800 font-mono font-extrabold flex items-center justify-center shrink-0">k</span>
+              <div>
+                <div class="font-bold text-slate-900">Traslación Vertical</div>
+                <p class="mt-0.5">Mueve toda la parábola hacia <strong>arriba</strong> (si aumenta k) o hacia <strong>abajo</strong> (si disminuye k) manteniendo intacta su forma.</p>
+              </div>
+            </div>
+            <div class="flex gap-3 items-start">
+              <span class="w-9 h-9 rounded-xl bg-orange-100 text-orange-800 font-mono font-extrabold flex items-center justify-center shrink-0">p</span>
+              <div>
+                <div class="font-bold text-slate-900">Sentido y Abertura</div>
+                <p class="mt-0.5">
+                  • Su <strong>signo</strong> decide hacia dónde abre (+ arriba/derecha, − abajo/izquierda).<br/>
+                  • Su <strong>valor absoluto |p|</strong> controla la abertura: mientras mayor es |p|, más <strong>ancha</strong> es la parábola; mientras más pequeño es |p| (cerca de 0), más <strong>cerrada</strong> se vuelve.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- LÓGICA JAVASCRIPT COMPLETA                                -->
+  <!-- ========================================================= -->
+  <script>
+    // =========================================================================
+    // 1. ESTADO GLOBAL DE LA APLICACIÓN
+    // =========================================================================
+    const state = {
+      activeTab: 'explore', // 'explore' | 'guide' | 'challenge'
+      mobileSubtab: 'controls', // 'controls' | 'equations' | 'elements'
+      canvasExpanded: false,
+      orientation: 'vertical', // 'vertical' | 'horizontal'
+      h: 0,
+      k: 0,
+      p: 2,
+      lastNonZeroP: 2,
+      show: {
+        parabola: true,
+        vertex: true,
+        focus: true,
+        directrix: true,
+        axis: true,
+        latusRectum: true,
+        focalDist: true,
+        locus: false,
+      },
+      // Desplazamiento transversal del punto P sobre la parábola
+      locusOffset: 4,
+      camera: {
+        offsetX: 0, // desplazamiento en píxeles desde el centro
+        offsetY: 0,
+        scale: 38,  // píxeles por unidad cartesiana
+      },
+      pointers: new Map(), // Soporte para 1 dedo y pinch-to-zoom con 2 dedos
+      pinch: {
+        active: false,
+        startDist: 0,
+        startScale: 38,
+        worldMidX: 0,
+        worldMidY: 0,
+      },
+      drag: {
+        active: null, // null | 'vertex' | 'focus' | 'locus' | 'pan'
+        pointerId: null,
+        pointerType: 'mouse',
+        startX: 0,
+        startY: 0,
+        origOffsetX: 0,
+        origOffsetY: 0,
+      },
+      challenge: {
+        number: 1,
+        score: 0,
+        streak: 0,
+        solvedCurrent: false,
+        current: null,
+      },
+    };
+
+    const canvas = document.getElementById('parabolaCanvas');
+    const ctx = canvas.getContext('2d');
+    const canvasWrapper = document.getElementById('canvas-wrapper');
+    const dragTooltip = document.getElementById('drag-tooltip');
+    let toastTimeout = null;
+
+    // =========================================================================
+    // 2. UTILIDADES MATEMÁTICAS Y DE FORMATO
+    // =========================================================================
+    function fmt(num, maxDec = 2) {
+      const cleaned = Math.abs(num) < 1e-9 ? 0 : num;
+      return Number(cleaned.toFixed(maxDec)).toString();
+    }
+
+    function fmtCoord(x, y) {
+      return `(${fmt(x)}, ${fmt(y)})`;
+    }
+
+    // Formatea un binomio como (x - h) o x si h = 0
+    function fmtBinomial(variable, shift, colored = false, colorClass = '') {
+      if (Math.abs(shift) < 1e-9) {
+        return variable;
+      }
+      const sign = shift > 0 ? ' − ' : ' + ';
+      const val = fmt(Math.abs(shift));
+      const valStr = colored ? `<span class="${colorClass}">${val}</span>` : val;
+      return `(${variable}${sign}${valStr})`;
+    }
+
+    // Formatea un término para la ecuación general
+    function fmtGeneralTerm(coeff, symbol, isFirst = false) {
+      if (Math.abs(coeff) < 1e-9) return '';
+      const absVal = Math.abs(coeff);
+      const sign = coeff < 0 ? (isFirst ? '−' : ' − ') : (isFirst ? '' : ' + ');
+      if (!symbol) return `${sign}${fmt(absVal)}`;
+      const coeffStr = Math.abs(absVal - 1) < 1e-9 ? '' : fmt(absVal);
+      return `${sign}${coeffStr}${symbol}`;
+    }
+
+    // Calcula todos los elementos geométricos de la parábola actual
+    function computeGeometry() {
+      const { orientation, h, k, p } = state;
+      const absP = Math.abs(p);
+      const a = 1 / (4 * p);
+
+      if (orientation === 'vertical') {
+        const focus = { x: h, y: k + p };
+        const directrixVal = k - p;
+        const lrL = { x: h - 2 * absP, y: k + p };
+        const lrR = { x: h + 2 * absP, y: k + p };
+        return {
+          vertex: { x: h, y: k },
+          focus,
+          directrixVal,
+          directrixEq: `y = ${fmt(directrixVal)}`,
+          axisEq: `x = ${fmt(h)}`,
+          focalDist: absP,
+          lrLength: 4 * absP,
+          lrEnds: [lrL, lrR],
+          a,
+          directionLabel: p > 0 ? 'Vertical — Abre hacia Arriba (↑)' : 'Vertical — Abre hacia Abajo (↓)',
+        };
+      } else {
+        const focus = { x: h + p, y: k };
+        const directrixVal = h - p;
+        const lrL = { x: h + p, y: k - 2 * absP };
+        const lrR = { x: h + p, y: k + 2 * absP };
+        return {
+          vertex: { x: h, y: k },
+          focus,
+          directrixVal,
+          directrixEq: `x = ${fmt(directrixVal)}`,
+          axisEq: `y = ${fmt(k)}`,
+          focalDist: absP,
+          lrLength: 4 * absP,
+          lrEnds: [lrL, lrR],
+          a,
+          directionLabel: p > 0 ? 'Horizontal — Abre hacia la Derecha (→)' : 'Horizontal — Abre hacia la Izquierda (←)',
+        };
+      }
+    }
+
+    // Calcula el punto P(x, y) y su proyección D sobre la directriz
+    function computeLocusPoint() {
+      const { orientation, h, k, p, locusOffset } = state;
+      const geom = computeGeometry();
+
+      if (orientation === 'vertical') {
+        const x = h + locusOffset;
+        const y = k + (locusOffset * locusOffset) / (4 * p);
+        const P = { x, y };
+        const D = { x, y: geom.directrixVal };
+        const dPF = Math.hypot(P.x - geom.focus.x, P.y - geom.focus.y);
+        const dPD = Math.abs(P.y - D.y);
+        return { P, D, dPF, dPD };
+      } else {
+        const y = k + locusOffset;
+        const x = h + (locusOffset * locusOffset) / (4 * p);
+        const P = { x, y };
+        const D = { x: geom.directrixVal, y };
+        const dPF = Math.hypot(P.x - geom.focus.x, P.y - geom.focus.y);
+        const dPD = Math.abs(P.x - D.x);
+        return { P, D, dPF, dPD };
+      }
+    }
+
+    // =========================================================================
+    // 3. ACTUALIZACIÓN DE LA INTERFAZ (ECUACIONES, ELEMENTOS Y EXPLICACIÓN)
+    // =========================================================================
+    function updateUI() {
+      const { orientation, h, k, p } = state;
+      const geom = computeGeometry();
+
+      // Sincronizar sliders e inputs numéricos
+      document.getElementById('slider-h').value = h;
+      document.getElementById('input-h').value = fmt(h);
+      document.getElementById('slider-k').value = k;
+      document.getElementById('input-k').value = fmt(k);
+      document.getElementById('slider-p').value = p;
+      document.getElementById('input-p').value = fmt(p);
+
+      // Estilos de botones de eje
+      const btnVert = document.getElementById('btn-axis-vertical');
+      const btnHoriz = document.getElementById('btn-axis-horizontal');
+      if (orientation === 'vertical') {
+        btnVert.className = 'min-h-[44px] py-2 px-3 rounded-xl text-sm font-bold border border-indigo-600 bg-indigo-600 text-white shadow-sm transition flex items-center justify-center gap-1.5';
+        btnHoriz.className = 'min-h-[44px] py-2 px-3 rounded-xl text-sm font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition flex items-center justify-center gap-1.5';
+      } else {
+        btnHoriz.className = 'min-h-[44px] py-2 px-3 rounded-xl text-sm font-bold border border-indigo-600 bg-indigo-600 text-white shadow-sm transition flex items-center justify-center gap-1.5';
+        btnVert.className = 'min-h-[44px] py-2 px-3 rounded-xl text-sm font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition flex items-center justify-center gap-1.5';
+      }
+
+      // Resaltar el caso activo en los 4 botones rápidos
+      const activeCaseId =
+        orientation === 'vertical'
+          ? (p > 0 ? 'btn-case-up' : 'btn-case-down')
+          : (p > 0 ? 'btn-case-right' : 'btn-case-left');
+
+      ['btn-case-up', 'btn-case-down', 'btn-case-right', 'btn-case-left'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (id === activeCaseId) {
+          el.className = 'case-btn min-h-[44px] py-2 px-2.5 rounded-xl border-2 border-indigo-500 bg-indigo-50 text-xs font-bold text-indigo-800 transition flex items-center justify-center gap-1.5 shadow-sm';
+        } else {
+          el.className = 'case-btn min-h-[44px] py-2 px-2.5 rounded-xl border border-slate-200 hover:border-indigo-400 bg-slate-50 hover:bg-indigo-50 text-xs font-semibold text-slate-800 transition flex items-center justify-center gap-1.5';
+        }
+      });
+
+      // Ecuación Canónica (coloreada) y forma despejada
+      const fourP = 4 * p;
+      const pSpan = `<span class="text-orange-600">${fmt(fourP)}</span>`;
+      let canonicalHtml = '';
+      let generalEq = '';
+
+      if (orientation === 'vertical') {
+        const leftColored = `${fmtBinomial('x', h, true, 'text-sky-600')}²`;
+        const rightColored = `${pSpan}${Math.abs(k) < 1e-9 ? 'y' : fmtBinomial('y', k, true, 'text-purple-600')}`;
+        canonicalHtml = `${leftColored} = ${rightColored}`;
+        document.getElementById('eq-canonical-colored').innerHTML = canonicalHtml;
+        document.getElementById('eq-canonical-simple').textContent = `4p = 4(${fmt(p)}) = ${fmt(fourP)}`;
+
+        // General: x² - 2hx - 4py + (h² + 4pk) = 0
+        const D = -2 * h;
+        const E = -4 * p;
+        const F = h * h + 4 * p * k;
+        generalEq = `x²${fmtGeneralTerm(D, 'x')}${fmtGeneralTerm(E, 'y')}${fmtGeneralTerm(F, '')} = 0`;
+
+        // Forma despejada y = a(x - h)² + k
+        const aStr = fmt(geom.a, 3);
+        const kTerm = Math.abs(k) < 1e-9 ? '' : (k > 0 ? ` + ${fmt(k)}` : ` − ${fmt(Math.abs(k))}`);
+        document.getElementById('eq-function').textContent = `y = ${aStr}${fmtBinomial('x', h)}²${kTerm}`;
+      } else {
+        const leftColored = `${fmtBinomial('y', k, true, 'text-purple-600')}²`;
+        const rightColored = `${pSpan}${Math.abs(h) < 1e-9 ? 'x' : fmtBinomial('x', h, true, 'text-sky-600')}`;
+        canonicalHtml = `${leftColored} = ${rightColored}`;
+        document.getElementById('eq-canonical-colored').innerHTML = canonicalHtml;
+        document.getElementById('eq-canonical-simple').textContent = `4p = 4(${fmt(p)}) = ${fmt(fourP)}`;
+
+        // General: y² - 4px - 2ky + (k² + 4ph) = 0
+        const D = -4 * p;
+        const E = -2 * k;
+        const F = k * k + 4 * p * h;
+        generalEq = `y²${fmtGeneralTerm(D, 'x')}${fmtGeneralTerm(E, 'y')}${fmtGeneralTerm(F, '')} = 0`;
+
+        // Forma despejada x = a(y - k)² + h
+        const aStr = fmt(geom.a, 3);
+        const hTerm = Math.abs(h) < 1e-9 ? '' : (h > 0 ? ` + ${fmt(h)}` : ` − ${fmt(Math.abs(h))}`);
+        document.getElementById('eq-function').textContent = `x = ${aStr}${fmtBinomial('y', k)}²${hTerm}`;
+      }
+
+      document.getElementById('eq-general').textContent = generalEq;
+      document.getElementById('eq-a-relation').textContent = `a = 1/(4p) = ${fmt(geom.a, 3)}`;
+
+      // Sincronizar barra compacta de ecuación en móvil
+      const mobileEqEl = document.getElementById('mobile-eq-live');
+      if (mobileEqEl) mobileEqEl.innerHTML = canonicalHtml;
+
+      // Tabla de Elementos de la Parábola
+      document.getElementById('el-orientation').textContent = geom.directionLabel;
+      document.getElementById('el-vertex').textContent = `V${fmtCoord(h, k)}`;
+      document.getElementById('el-focus').textContent = `F${fmtCoord(geom.focus.x, geom.focus.y)}`;
+      document.getElementById('el-directrix').textContent = geom.directrixEq;
+      document.getElementById('el-axis').textContent = geom.axisEq;
+      document.getElementById('el-focal-dist').textContent = `${fmt(geom.focalDist)} u`;
+      document.getElementById('el-lr-length').textContent = `${fmt(geom.lrLength)} u`;
+      document.getElementById('el-lr-ends').textContent =
+        `L${fmtCoord(geom.lrEnds[0].x, geom.lrEnds[0].y)} y R${fmtCoord(geom.lrEnds[1].x, geom.lrEnds[1].y)}`;
+
+      // Actualizar insignia del Lugar Geométrico si está activa
+      const locusBadge = document.getElementById('locus-badge');
+      if (state.show.locus) {
+        const loc = computeLocusPoint();
+        locusBadge.classList.remove('hidden');
+        document.getElementById('locus-distances').textContent =
+          `d(P, F) = ${fmt(loc.dPF, 2)} = d(P, D)`;
+      } else {
+        locusBadge.classList.add('hidden');
+      }
+
+      // Explicación dinámica pedagógica
+      const sqVar = orientation === 'vertical' ? 'x' : 'y';
+      const openWord =
+        orientation === 'vertical'
+          ? (p > 0 ? 'arriba' : 'abajo')
+          : (p > 0 ? 'la derecha' : 'la izquierda');
+      const widthDesc =
+        geom.focalDist >= 3
+          ? 'muy abierta (ancha)'
+          : geom.focalDist >= 1.5
+            ? 'de abertura media'
+            : 'estrecha (cerrada)';
+
+      document.getElementById('dynamic-explanation').innerHTML =
+        `Como la variable al cuadrado es <strong class="font-mono">${sqVar}²</strong> y <strong class="font-mono text-orange-700">p = ${fmt(p)} ${p > 0 ? '> 0' : '< 0'}</strong>, la parábola tiene eje ${orientation === 'vertical' ? 'vertical' : 'horizontal'} y abre hacia <strong>${openWord}</strong>. ` +
+        `Su vértice está en <strong class="font-mono text-sky-700">V${fmtCoord(h, k)}</strong>, el foco en <strong class="font-mono text-orange-700">F${fmtCoord(geom.focus.x, geom.focus.y)}</strong> y el lado recto mide <strong class="font-mono text-emerald-700">${fmt(geom.lrLength)}</strong> (curva ${widthDesc}).`;
+
+      drawCanvas();
+    }
+
+    // =========================================================================
+    // 4. RENDERIZADO EN CANVAS DE ALTA RESOLUCIÓN (HiDPI)
+    // =========================================================================
+    function resizeCanvas() {
+      const dpr = window.devicePixelRatio || 1;
+      const w = canvasWrapper.clientWidth;
+      const h = canvasWrapper.clientHeight;
+      if (w === 0 || h === 0) return;
+
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawCanvas();
+    }
+
+    function worldToScreen(wx, wy) {
+      const w = canvasWrapper.clientWidth;
+      const h = canvasWrapper.clientHeight;
+      return {
+        x: w / 2 + state.camera.offsetX + wx * state.camera.scale,
+        y: h / 2 + state.camera.offsetY - wy * state.camera.scale,
+      };
+    }
+
+    function screenToWorld(sx, sy) {
+      const w = canvasWrapper.clientWidth;
+      const h = canvasWrapper.clientHeight;
+      return {
+        x: (sx - w / 2 - state.camera.offsetX) / state.camera.scale,
+        y: -(sy - h / 2 - state.camera.offsetY) / state.camera.scale,
+      };
+    }
+
+    function drawTag(text, x, y, bgColor, textColor = '#ffffff', align = 'left') {
+      ctx.save();
+      ctx.font = '700 12px "JetBrains Mono", monospace';
+      const padX = 6;
+      const textW = ctx.measureText(text).width;
+      const boxW = textW + padX * 2;
+      const boxH = 20;
+
+      let drawX = x;
+      if (align === 'center') drawX = x - boxW / 2;
+      else if (align === 'right') drawX = x - boxW;
+      const drawY = y - boxH / 2;
+
+      ctx.fillStyle = bgColor;
+      ctx.beginPath();
+      if (ctx.roundRect) {
+        ctx.roundRect(drawX, drawY, boxW, boxH, 6);
+      } else {
+        ctx.rect(drawX, drawY, boxW, boxH);
+      }
+      ctx.fill();
+
+      ctx.fillStyle = textColor;
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'left';
+      ctx.fillText(text, drawX + padX, y + 0.5);
+      ctx.restore();
+    }
+
+    function drawPoint(x, y, r, fill, stroke) {
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = stroke;
+      ctx.stroke();
+    }
+
+    function drawInteractiveHandle(x, y, color, label, isDragging = false) {
+      // Halo suave (ampliado al arrastrar con el dedo)
+      ctx.beginPath();
+      ctx.arc(x, y, isDragging ? 24 : 13, 0, Math.PI * 2);
+      ctx.fillStyle = color + (isDragging ? '38' : '26');
+      ctx.fill();
+
+      if (isDragging) {
+        ctx.beginPath();
+        ctx.arc(x, y, 24, 0, Math.PI * 2);
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = color + '88';
+        ctx.stroke();
+      }
+
+      // Punto central
+      drawPoint(x, y, isDragging ? 8 : 6.5, color, '#ffffff');
+
+      // Etiqueta
+      drawTag(label, x + 10, y - 14, color, '#ffffff');
+    }
+
+    function drawCanvas() {
+      const w = canvasWrapper.clientWidth;
+      const h = canvasWrapper.clientHeight;
+      if (w === 0 || h === 0) return;
+
+      ctx.clearRect(0, 0, w, h);
+
+      const topLeft = screenToWorld(0, 0);
+      const bottomRight = screenToWorld(w, h);
+      const minX = topLeft.x;
+      const maxX = bottomRight.x;
+      const minY = bottomRight.y;
+      const maxY = topLeft.y;
+      const scale = state.camera.scale;
+
+      // 1. Cuadrícula adaptable según el nivel de zoom
+      const gridStep = scale < 22 ? 2 : scale > 70 ? 0.5 : 1;
+      const startX = Math.floor(minX / gridStep) * gridStep;
+      const startY = Math.floor(minY / gridStep) * gridStep;
+
+      ctx.save();
+      ctx.lineWidth = 1;
+      for (let gx = startX; gx <= maxX; gx += gridStep) {
+        const sx = worldToScreen(gx, 0).x;
+        ctx.strokeStyle = Math.abs(gx % (gridStep * 2)) < 1e-6 ? '#e2e8f0' : '#f1f5f9';
+        ctx.beginPath();
+        ctx.moveTo(sx, 0);
+        ctx.lineTo(sx, h);
+        ctx.stroke();
+      }
+      for (let gy = startY; gy <= maxY; gy += gridStep) {
+        const sy = worldToScreen(0, gy).y;
+        ctx.strokeStyle = Math.abs(gy % (gridStep * 2)) < 1e-6 ? '#e2e8f0' : '#f1f5f9';
+        ctx.beginPath();
+        ctx.moveTo(0, sy);
+        ctx.lineTo(w, sy);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // 2. Ejes Cartesianos X e Y + Etiquetas numéricas
+      const origin = worldToScreen(0, 0);
+      ctx.save();
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1.75;
+
+      // Eje X
+      if (origin.y >= 0 && origin.y <= h) {
+        ctx.beginPath();
+        ctx.moveTo(0, origin.y);
+        ctx.lineTo(w, origin.y);
+        ctx.stroke();
+      }
+      // Eje Y
+      if (origin.x >= 0 && origin.x <= w) {
+        ctx.beginPath();
+        ctx.moveTo(origin.x, 0);
+        ctx.lineTo(origin.x, h);
+        ctx.stroke();
+      }
+
+      // Números de los ejes
+      ctx.fillStyle = '#64748b';
+      ctx.font = '600 11px "Inter", sans-serif';
+      const labelStep = scale < 24 ? 2 : 1;
+      const axisYForLabels = Math.max(16, Math.min(h - 14, origin.y + 15));
+      const axisXForLabels = Math.max(24, Math.min(w - 18, origin.x - 8));
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (let gx = Math.ceil(minX); gx <= Math.floor(maxX); gx++) {
+        if (gx === 0 || gx % labelStep !== 0) continue;
+        const sx = worldToScreen(gx, 0).x;
+        ctx.fillText(String(gx), sx, axisYForLabels);
+      }
+
+      ctx.textAlign = 'right';
+      for (let gy = Math.ceil(minY); gy <= Math.floor(maxY); gy++) {
+        if (gy === 0 || gy % labelStep !== 0) continue;
+        const sy = worldToScreen(0, gy).y;
+        ctx.fillText(String(gy), axisXForLabels, sy);
+      }
+
+      // Letras X e Y
+      ctx.font = '800 12px "Inter", sans-serif';
+      ctx.fillStyle = '#334155';
+      ctx.textAlign = 'right';
+      ctx.fillText('X', w - 8, Math.max(14, Math.min(h - 14, origin.y - 10)));
+      ctx.textAlign = 'left';
+      ctx.fillText('Y', Math.max(8, Math.min(w - 18, origin.x + 8)), 14);
+      ctx.restore();
+
+      const geom = computeGeometry();
+
+      // 3. Eje de Simetría
+      if (state.show.axis) {
+        ctx.save();
+        ctx.strokeStyle = '#9333ea';
+        ctx.lineWidth = 1.8;
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath();
+        if (state.orientation === 'vertical') {
+          const sx = worldToScreen(state.h, 0).x;
+          ctx.moveTo(sx, 0);
+          ctx.lineTo(sx, h);
+          ctx.stroke();
+          drawTag(`Eje: ${geom.axisEq}`, Math.min(w - 95, Math.max(10, sx + 8)), 20, '#9333ea');
+        } else {
+          const sy = worldToScreen(0, state.k).y;
+          ctx.moveTo(0, sy);
+          ctx.lineTo(w, sy);
+          ctx.stroke();
+          drawTag(`Eje: ${geom.axisEq}`, w - 10, Math.min(h - 20, Math.max(20, sy - 14)), '#9333ea', '#ffffff', 'right');
+        }
+        ctx.restore();
+      }
+
+      // 4. Directriz
+      if (state.show.directrix) {
+        ctx.save();
+        ctx.strokeStyle = '#e11d48';
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash([8, 5]);
+        ctx.beginPath();
+        if (state.orientation === 'vertical') {
+          const sy = worldToScreen(0, geom.directrixVal).y;
+          ctx.moveTo(0, sy);
+          ctx.lineTo(w, sy);
+          ctx.stroke();
+          drawTag(`Directriz: ${geom.directrixEq}`, 10, Math.min(h - 18, Math.max(18, sy - 14)), '#e11d48');
+        } else {
+          const sx = worldToScreen(geom.directrixVal, 0).x;
+          ctx.moveTo(sx, 0);
+          ctx.lineTo(sx, h);
+          ctx.stroke();
+          drawTag(`Directriz: ${geom.directrixEq}`, Math.min(w - 135, Math.max(10, sx + 8)), h - 20, '#e11d48');
+        }
+        ctx.restore();
+      }
+
+      // 5. Curva de la Parábola
+      if (state.show.parabola) {
+        ctx.save();
+        ctx.strokeStyle = '#2563eb';
+        ctx.lineWidth = 3.2;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+
+        let started = false;
+        const stepPx = 2;
+
+        if (state.orientation === 'vertical') {
+          for (let sx = -10; sx <= w + 10; sx += stepPx) {
+            const wx = screenToWorld(sx, 0).x;
+            const wy = state.k + ((wx - state.h) * (wx - state.h)) / (4 * state.p);
+            const sy = worldToScreen(wx, wy).y;
+            if (sy < -400 || sy > h + 400) {
+              started = false;
+              continue;
+            }
+            if (!started) {
+              ctx.moveTo(sx, sy);
+              started = true;
+            } else {
+              ctx.lineTo(sx, sy);
+            }
+          }
+        } else {
+          for (let sy = -10; sy <= h + 10; sy += stepPx) {
+            const wy = screenToWorld(0, sy).y;
+            const wx = state.h + ((wy - state.k) * (wy - state.k)) / (4 * state.p);
+            const sx = worldToScreen(wx, wy).x;
+            if (sx < -400 || sx > w + 400) {
+              started = false;
+              continue;
+            }
+            if (!started) {
+              ctx.moveTo(sx, sy);
+              started = true;
+            } else {
+              ctx.lineTo(sx, sy);
+            }
+          }
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 6. Lado Recto |4p| y sus extremos L y R
+      if (state.show.latusRectum) {
+        const [lrL, lrR] = geom.lrEnds;
+        const p1 = worldToScreen(lrL.x, lrL.y);
+        const p2 = worldToScreen(lrR.x, lrR.y);
+
+        ctx.save();
+        ctx.strokeStyle = '#10b981';
+        ctx.lineWidth = 2.6;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Halo y puntos destacados para los extremos L y R del Lado Recto
+        [p1, p2].forEach((pt) => {
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 9, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(16, 185, 129, 0.22)';
+          ctx.fill();
+          drawPoint(pt.x, pt.y, 5.5, '#059669', '#ffffff');
+        });
+
+        // Etiquetas dinámicas de L y R evitando superposiciones según orientación y signo de p
+        const labelL = `L${fmtCoord(lrL.x, lrL.y)}`;
+        const labelR = `R${fmtCoord(lrR.x, lrR.y)}`;
+
+        if (state.orientation === 'vertical') {
+          const yOff = state.p > 0 ? -18 : 18;
+          drawTag(labelL, p1.x - 8, p1.y + yOff, '#059669', '#ffffff', 'right');
+          drawTag(labelR, p2.x + 8, p2.y + yOff, '#059669', '#ffffff', 'left');
+          // Etiqueta de longitud |4p|
+          const midX = (p1.x + p2.x) / 2;
+          drawTag(`LR = ${fmt(geom.lrLength)}`, midX, p1.y + (state.p > 0 ? 18 : -18), '#047857', '#ffffff', 'center');
+        } else {
+          const xOff = state.p > 0 ? 10 : -10;
+          const alignLR = state.p > 0 ? 'left' : 'right';
+          drawTag(labelL, p1.x + xOff, p1.y + 14, '#059669', '#ffffff', alignLR);
+          drawTag(labelR, p2.x + xOff, p2.y - 14, '#059669', '#ffffff', alignLR);
+          // Etiqueta de longitud |4p|
+          const midY = (p1.y + p2.y) / 2;
+          drawTag(`LR = ${fmt(geom.lrLength)}`, p1.x + (state.p > 0 ? 12 : -12), midY, '#047857', '#ffffff', alignLR);
+        }
+        ctx.restore();
+      }
+
+      // 7. Distancia focal |p| (entre V y F, y entre V y la directriz)
+      if (state.show.focalDist) {
+        const vS = worldToScreen(geom.vertex.x, geom.vertex.y);
+        const fS = worldToScreen(geom.focus.x, geom.focus.y);
+        const dPt = state.orientation === 'vertical'
+          ? worldToScreen(state.h, geom.directrixVal)
+          : worldToScreen(geom.directrixVal, state.k);
+
+        ctx.save();
+        ctx.strokeStyle = '#0d9488';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(vS.x, vS.y);
+        ctx.lineTo(fS.x, fS.y);
+        ctx.stroke();
+
+        // Línea punteada V -> Directriz (también mide |p|)
+        ctx.strokeStyle = '#14b8a6';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(vS.x, vS.y);
+        ctx.lineTo(dPt.x, dPt.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const midVF = { x: (vS.x + fS.x) / 2, y: (vS.y + fS.y) / 2 };
+        if (state.orientation === 'vertical') {
+          drawTag(`|p|=${fmt(geom.focalDist)}`, midVF.x - 10, midVF.y, '#0f766e', '#ffffff', 'right');
+        } else {
+          drawTag(`|p|=${fmt(geom.focalDist)}`, midVF.x, midVF.y + 18, '#0f766e', '#ffffff', 'center');
+        }
+        ctx.restore();
+      }
+
+      // 8. Punto P del Lugar Geométrico: d(P, F) = d(P, D)
+      if (state.show.locus) {
+        const loc = computeLocusPoint();
+        const pS = worldToScreen(loc.P.x, loc.P.y);
+        const fS = worldToScreen(geom.focus.x, geom.focus.y);
+        const dS = worldToScreen(loc.D.x, loc.D.y);
+
+        ctx.save();
+        // Segmento P -> F
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(pS.x, pS.y);
+        ctx.lineTo(fS.x, fS.y);
+        ctx.stroke();
+
+        // Segmento P -> Directriz (perpendicular)
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = 2.4;
+        ctx.setLineDash([5, 3]);
+        ctx.beginPath();
+        ctx.moveTo(pS.x, pS.y);
+        ctx.lineTo(dS.x, dS.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Símbolo de ángulo recto en D
+        const sq = 8;
+        ctx.strokeStyle = '#b45309';
+        ctx.lineWidth = 1.5;
+        if (state.orientation === 'vertical') {
+          const dirY = pS.y < dS.y ? -sq : sq;
+          ctx.strokeRect(dS.x, dS.y + (dirY < 0 ? dirY : 0), sq, sq);
+        } else {
+          const dirX = pS.x < dS.x ? -sq : sq;
+          ctx.strokeRect(dS.x + (dirX < 0 ? dirX : 0), dS.y - sq, sq, sq);
+        }
+
+        // Punto D sobre la directriz
+        drawPoint(dS.x, dS.y, 4.5, '#e11d48', '#ffffff');
+
+        // Punto P arrastrable
+        drawInteractiveHandle(pS.x, pS.y, '#f59e0b', `P${fmtCoord(loc.P.x, loc.P.y)}`, state.drag.active === 'locus');
+        ctx.restore();
+      }
+
+      // 9. Vértice V(h, k) y Foco F (Puntos arrastrables)
+      if (state.show.vertex) {
+        const vS = worldToScreen(geom.vertex.x, geom.vertex.y);
+        drawInteractiveHandle(vS.x, vS.y, '#0284c7', `V${fmtCoord(state.h, state.k)}`, state.drag.active === 'vertex');
+      }
+      if (state.show.focus) {
+        const fS = worldToScreen(geom.focus.x, geom.focus.y);
+        drawInteractiveHandle(fS.x, fS.y, '#ea580c', `F${fmtCoord(geom.focus.x, geom.focus.y)}`, state.drag.active === 'focus');
+      }
+    }
+
+    // =========================================================================
+    // 5. INTERACCIÓN CON EL CANVAS (MOUSE, TÁCTIL Y PINCH-TO-ZOOM)
+    // =========================================================================
+    function getPointerPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: e.clientX - rect.left,
+        y: e.clientY - rect.top,
+      };
+    }
+
+    // Radio táctil ampliado (~34px en touch vs ~16px en mouse), priorizando el punto más cercano
+    function hitTest(pos, pointerType = 'mouse') {
+      const geom = computeGeometry();
+      const radius = pointerType === 'touch' ? 34 : 16;
+      const candidates = [];
+
+      if (state.show.locus) {
+        const loc = computeLocusPoint();
+        const pS = worldToScreen(loc.P.x, loc.P.y);
+        const d = Math.hypot(pos.x - pS.x, pos.y - pS.y);
+        if (d <= radius) candidates.push({ name: 'locus', dist: d });
+      }
+      if (state.show.focus) {
+        const fS = worldToScreen(geom.focus.x, geom.focus.y);
+        const d = Math.hypot(pos.x - fS.x, pos.y - fS.y);
+        if (d <= radius) candidates.push({ name: 'focus', dist: d });
+      }
+      if (state.show.vertex) {
+        const vS = worldToScreen(geom.vertex.x, geom.vertex.y);
+        const d = Math.hypot(pos.x - vS.x, pos.y - vS.y);
+        if (d <= radius) candidates.push({ name: 'vertex', dist: d });
+      }
+
+      if (candidates.length === 0) return null;
+      candidates.sort((a, b) => a.dist - b.dist);
+      return candidates[0].name;
+    }
+
+    function updateDragTooltip(pos) {
+      if (!state.drag.active || state.drag.active === 'pan' || state.pinch.active) {
+        dragTooltip.classList.add('hidden');
+        return;
+      }
+
+      const geom = computeGeometry();
+      let text = '';
+      if (state.drag.active === 'vertex') {
+        text = `Vértice V${fmtCoord(state.h, state.k)}`;
+      } else if (state.drag.active === 'focus') {
+        text = `Foco F${fmtCoord(geom.focus.x, geom.focus.y)} • p = ${fmt(state.p)}`;
+      } else if (state.drag.active === 'locus') {
+        const loc = computeLocusPoint();
+        text = `P${fmtCoord(loc.P.x, loc.P.y)} • d = ${fmt(loc.dPF, 2)}`;
+      }
+
+      const w = canvasWrapper.clientWidth;
+      const yOffset = state.drag.pointerType === 'touch' ? 66 : 42;
+      const clampedX = Math.max(85, Math.min(w - 85, pos.x));
+      const clampedY = Math.max(12, pos.y - yOffset);
+
+      dragTooltip.textContent = text;
+      dragTooltip.style.left = `${clampedX}px`;
+      dragTooltip.style.top = `${clampedY}px`;
+      dragTooltip.classList.remove('hidden');
+    }
+
+    function startPinchGesture() {
+      const pts = Array.from(state.pointers.values());
+      if (pts.length < 2) return;
+      const [p1, p2] = pts;
+      const midX = (p1.x + p2.x) / 2;
+      const midY = (p1.y + p2.y) / 2;
+      const worldMid = screenToWorld(midX, midY);
+
+      state.pinch.active = true;
+      state.pinch.startDist = Math.max(10, Math.hypot(p2.x - p1.x, p2.y - p1.y));
+      state.pinch.startScale = state.camera.scale;
+      state.pinch.worldMidX = worldMid.x;
+      state.pinch.worldMidY = worldMid.y;
+
+      state.drag.active = null;
+      dragTooltip.classList.add('hidden');
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      try {
+        canvas.setPointerCapture(e.pointerId);
+      } catch (_) {}
+      const pos = getPointerPos(e);
+      state.pointers.set(e.pointerId, pos);
+
+      // Si hay 2 dedos, iniciar pinch-to-zoom centrado en el punto medio
+      if (state.pointers.size === 2) {
+        startPinchGesture();
+        return;
+      }
+
+      if (state.pointers.size === 1) {
+        const target = hitTest(pos, e.pointerType);
+        state.drag.active = target || 'pan';
+        state.drag.pointerId = e.pointerId;
+        state.drag.pointerType = e.pointerType;
+        state.drag.startX = pos.x;
+        state.drag.startY = pos.y;
+        state.drag.origOffsetX = state.camera.offsetX;
+        state.drag.origOffsetY = state.camera.offsetY;
+        canvas.style.cursor = 'grabbing';
+
+        if (target) {
+          updateDragTooltip(pos);
+          drawCanvas();
+        }
+      }
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      const pos = getPointerPos(e);
+
+      if (state.pointers.has(e.pointerId)) {
+        state.pointers.set(e.pointerId, pos);
+      }
+
+      // Manejo de pellizco con 2 dedos (pinch-to-zoom)
+      if (state.pinch.active && state.pointers.size >= 2) {
+        const pts = Array.from(state.pointers.values());
+        const [p1, p2] = pts;
+        const dist = Math.max(10, Math.hypot(p2.x - p1.x, p2.y - p1.y));
+        const midX = (p1.x + p2.x) / 2;
+        const midY = (p1.y + p2.y) / 2;
+
+        const newScale = Math.max(14, Math.min(95, state.pinch.startScale * (dist / state.pinch.startDist)));
+        state.camera.scale = newScale;
+
+        // Mantener el punto medio del mundo exactamente bajo el punto medio de los dedos
+        const w = canvasWrapper.clientWidth;
+        const h = canvasWrapper.clientHeight;
+        state.camera.offsetX = midX - w / 2 - state.pinch.worldMidX * newScale;
+        state.camera.offsetY = midY - h / 2 + state.pinch.worldMidY * newScale;
+        drawCanvas();
+        return;
+      }
+
+      if (!state.drag.active) {
+        const hover = hitTest(pos, e.pointerType);
+        canvas.style.cursor = hover ? 'pointer' : 'grab';
+        return;
+      }
+
+      if (e.pointerId !== state.drag.pointerId) return;
+
+      if (state.drag.active === 'pan') {
+        state.camera.offsetX = state.drag.origOffsetX + (pos.x - state.drag.startX);
+        state.camera.offsetY = state.drag.origOffsetY + (pos.y - state.drag.startY);
+        drawCanvas();
+        return;
+      }
+
+      const world = screenToWorld(pos.x, pos.y);
+
+      if (state.drag.active === 'vertex') {
+        state.h = Math.max(-8, Math.min(8, Math.round(world.x * 2) / 2));
+        state.k = Math.max(-8, Math.min(8, Math.round(world.y * 2) / 2));
+        updateUI();
+        updateDragTooltip(pos);
+      } else if (state.drag.active === 'focus') {
+        let rawP = state.orientation === 'vertical' ? world.y - state.k : world.x - state.h;
+        rawP = Math.max(-5, Math.min(5, Math.round(rawP * 4) / 4));
+        if (Math.abs(rawP) < 0.25) {
+          rawP = state.p >= 0 ? 0.25 : -0.25;
+        }
+        state.p = rawP;
+        state.lastNonZeroP = rawP;
+        updateUI();
+        updateDragTooltip(pos);
+      } else if (state.drag.active === 'locus') {
+        state.locusOffset = state.orientation === 'vertical'
+          ? Math.max(-10, Math.min(10, world.x - state.h))
+          : Math.max(-10, Math.min(10, world.y - state.k));
+        updateUI();
+        updateDragTooltip(pos);
+      }
+    });
+
+    function handlePointerEnd(e) {
+      state.pointers.delete(e.pointerId);
+
+      // Si se levanta un dedo tras hacer pinch, reanudar pan suavemente sin saltos
+      if (state.pinch.active && state.pointers.size < 2) {
+        state.pinch.active = false;
+        if (state.pointers.size === 1) {
+          const [remId, remPos] = state.pointers.entries().next().value;
+          state.drag.active = 'pan';
+          state.drag.pointerId = remId;
+          state.drag.startX = remPos.x;
+          state.drag.startY = remPos.y;
+          state.drag.origOffsetX = state.camera.offsetX;
+          state.drag.origOffsetY = state.camera.offsetY;
+        } else {
+          state.drag.active = null;
+          state.drag.pointerId = null;
+        }
+        dragTooltip.classList.add('hidden');
+        drawCanvas();
+        return;
+      }
+
+      if (state.pointers.size === 0) {
+        state.drag.active = null;
+        state.drag.pointerId = null;
+        canvas.style.cursor = 'grab';
+        dragTooltip.classList.add('hidden');
+        drawCanvas();
+      }
+    }
+
+    canvas.addEventListener('pointerup', handlePointerEnd);
+    canvas.addEventListener('pointercancel', handlePointerEnd);
+
+    // Zoom con rueda del mouse centrado en el cursor
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const pos = getPointerPos(e);
+      const before = screenToWorld(pos.x, pos.y);
+      const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
+      const newScale = Math.max(14, Math.min(95, state.camera.scale * factor));
+      state.camera.scale = newScale;
+
+      const w = canvasWrapper.clientWidth;
+      const h = canvasWrapper.clientHeight;
+      state.camera.offsetX = pos.x - w / 2 - before.x * newScale;
+      state.camera.offsetY = pos.y - h / 2 + before.y * newScale;
+      drawCanvas();
+    }, { passive: false });
+
+    // =========================================================================
+    // 6. CONTROLES, NAVEGACIÓN Y ACCIONES DEL USUARIO
+    // =========================================================================
+    function zoomCanvas(factor) {
+      state.camera.scale = Math.max(14, Math.min(95, state.camera.scale * factor));
+      drawCanvas();
+    }
+
+    function resetCamera() {
+      state.camera.offsetX = 0;
+      state.camera.offsetY = 0;
+      state.camera.scale = 38;
+      drawCanvas();
+    }
+
+    function centerOrigin() {
+      state.h = 0;
+      state.k = 0;
+      resetCamera();
+      updateUI();
+    }
+
+    function setOrientation(orient) {
+      state.orientation = orient;
+      updateUI();
+    }
+
+    function applyQuickCase(orient, pVal) {
+      state.orientation = orient;
+      state.p = pVal;
+      state.lastNonZeroP = pVal;
+      updateUI();
+    }
+
+    function loadCaseFromGuide(orient, pVal) {
+      state.orientation = orient;
+      state.h = 0;
+      state.k = 0;
+      state.p = pVal;
+      state.lastNonZeroP = pVal;
+      resetCamera();
+      switchTab('explore');
+      updateUI();
+    }
+
+    function toggleElement(key, isChecked) {
+      state.show[key] = isChecked;
+      updateUI();
+    }
+
+    function showZeroPToast() {
+      const toast = document.getElementById('zero-p-toast');
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 3500);
+    }
+
+    function setPValue(val) {
+      let num = parseFloat(val);
+      if (isNaN(num)) return;
+      num = Math.max(-5, Math.min(5, num));
+      if (Math.abs(num) < 0.001) {
+        // Saltar suavemente el 0 y mostrar aviso pedagógico
+        num = state.lastNonZeroP > 0 ? -0.25 : 0.25;
+        showZeroPToast();
+      }
+      state.p = num;
+      state.lastNonZeroP = num;
+      updateUI();
+    }
+
+    // Ajuste fino con botones - y + (pasos de 0.5)
+    function stepParam(param, delta) {
+      if (param === 'p') {
+        let nextP = Math.round((state.p + delta) * 4) / 4;
+        if (Math.abs(nextP) < 0.001) {
+          nextP = delta > 0 ? 0.5 : -0.5;
+          showZeroPToast();
+        }
+        setPValue(nextP);
+      } else {
+        const nextVal = Math.max(-8, Math.min(8, Math.round((state[param] + delta) * 2) / 2));
+        state[param] = nextVal;
+        updateUI();
+      }
+    }
+
+    // Sub-pestañas móviles (Controles / Ecuaciones / Elementos)
+    function switchMobileSubtab(subtab) {
+      state.mobileSubtab = subtab;
+      const map = {
+        controls: { btn: 'subtab-controls', card: 'controls-card' },
+        equations: { btn: 'subtab-equations', card: 'equations-card' },
+        elements: { btn: 'subtab-elements', card: 'elements-card' },
+      };
+
+      Object.entries(map).forEach(([key, ids]) => {
+        const btn = document.getElementById(ids.btn);
+        const card = document.getElementById(ids.card);
+        if (key === subtab) {
+          btn.className = 'min-h-[44px] rounded-xl text-xs sm:text-sm font-bold bg-white text-indigo-700 shadow-sm transition';
+          card.classList.remove('hidden');
+        } else {
+          btn.className = 'min-h-[44px] rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition';
+          card.classList.add('hidden', 'lg:block');
+        }
+      });
+    }
+
+    // Expandir/contraer altura del plano en celular
+    function toggleCanvasExpand() {
+      state.canvasExpanded = !state.canvasExpanded;
+      const btn = document.getElementById('btn-expand-canvas');
+      if (state.canvasExpanded) {
+        canvasWrapper.classList.remove('h-[46dvh]');
+        canvasWrapper.classList.add('h-[72dvh]');
+        btn.textContent = '⤡';
+      } else {
+        canvasWrapper.classList.remove('h-[72dvh]');
+        canvasWrapper.classList.add('h-[46dvh]');
+        btn.textContent = '⤢';
+      }
+      setTimeout(resizeCanvas, 220);
+    }
+
+    // Cambio de pestañas principales
+    function switchTab(tab) {
+      state.activeTab = tab;
+
+      const tabs = ['explore', 'guide', 'challenge'];
+      tabs.forEach((t) => {
+        const btn = document.getElementById(`tab-${t}`);
+        if (t === tab) {
+          btn.className = 'tab-btn flex-1 md:flex-none min-h-[44px] px-4 py-2 rounded-lg text-sm font-semibold transition-all whitespace-nowrap bg-white text-indigo-700 shadow-sm flex items-center justify-center gap-1.5';
+        } else {
+          btn.className = 'tab-btn flex-1 md:flex-none min-h-[44px] px-4 py-2 rounded-lg text-sm font-semibold transition-all whitespace-nowrap text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1.5';
+        }
+      });
+
+      const workspace = document.getElementById('view-workspace');
+      const guide = document.getElementById('view-guide');
+      const challengePanel = document.getElementById('challenge-panel');
+
+      if (tab === 'guide') {
+        workspace.classList.add('hidden');
+        guide.classList.remove('hidden');
+      } else {
+        guide.classList.add('hidden');
+        workspace.classList.remove('hidden');
+        if (tab === 'challenge') {
+          challengePanel.classList.remove('hidden');
+          if (!state.challenge.current) {
+            generateChallenge();
+          }
+        } else {
+          challengePanel.classList.add('hidden');
+        }
+        setTimeout(resizeCanvas, 50);
+      }
+    }
+
+    // Listeners de Sliders e Inputs numéricos
+    document.getElementById('slider-h').addEventListener('input', (e) => {
+      state.h = parseFloat(e.target.value);
+      updateUI();
+    });
+    document.getElementById('input-h').addEventListener('change', (e) => {
+      const v = parseFloat(e.target.value);
+      if (!isNaN(v)) {
+        state.h = Math.max(-8, Math.min(8, v));
+        updateUI();
+      }
+    });
+
+    document.getElementById('slider-k').addEventListener('input', (e) => {
+      state.k = parseFloat(e.target.value);
+      updateUI();
+    });
+    document.getElementById('input-k').addEventListener('change', (e) => {
+      const v = parseFloat(e.target.value);
+      if (!isNaN(v)) {
+        state.k = Math.max(-8, Math.min(8, v));
+        updateUI();
+      }
+    });
+
+    document.getElementById('slider-p').addEventListener('input', (e) => {
+      setPValue(e.target.value);
+    });
+    document.getElementById('input-p').addEventListener('change', (e) => {
+      setPValue(e.target.value);
+    });
+
+    // =========================================================================
+    // 7. MODO DESAFÍO (GENERADOR DE EJERCICIOS Y EVALUACIÓN)
+    // =========================================================================
+    function pickRandom(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function generateChallenge() {
+      const orientation = pickRandom(['vertical', 'horizontal']);
+      const h = pickRandom([-4, -3, -2, -1, 0, 1, 2, 3, 4]);
+      const k = pickRandom([-4, -3, -2, -1, 0, 1, 2, 3, 4]);
+      const p = pickRandom([-3, -2, -1.5, -1, 1, 1.5, 2, 3]);
+      const type = pickRandom(['vertex_focus', 'vertex_directrix', 'equation', 'opening_lr']);
+
+      let prompt = '';
+      let hint = '';
+
+      if (type === 'vertex_focus') {
+        const fx = orientation === 'vertical' ? h : h + p;
+        const fy = orientation === 'vertical' ? k + p : k;
+        prompt = `Construye la parábola con Vértice V${fmtCoord(h, k)} y Foco F${fmtCoord(fx, fy)}.`;
+        hint = `El eje es ${orientation === 'vertical' ? 'vertical (x²)' : 'horizontal (y²)'} porque V y F comparten la coordenada ${orientation === 'vertical' ? 'x' : 'y'}. La distancia dirigida p es ${fmt(p)}.`;
+      } else if (type === 'vertex_directrix') {
+        const dirEq = orientation === 'vertical' ? `y = ${fmt(k - p)}` : `x = ${fmt(h - p)}`;
+        prompt = `Construye la parábola con Vértice V${fmtCoord(h, k)} y Directriz ${dirEq}.`;
+        hint = `La directriz es perpendicular al eje de simetría, así que el eje es ${orientation === 'vertical' ? 'vertical' : 'horizontal'}. El foco queda al lado opuesto de la directriz a distancia |p| = ${fmt(Math.abs(p))}.`;
+      } else if (type === 'equation') {
+        const eq = orientation === 'vertical'
+          ? `${fmtBinomial('x', h)}² = ${fmt(4 * p)}${Math.abs(k) < 1e-9 ? 'y' : fmtBinomial('y', k)}`
+          : `${fmtBinomial('y', k)}² = ${fmt(4 * p)}${Math.abs(h) < 1e-9 ? 'x' : fmtBinomial('x', h)}`;
+        prompt = `Grafica la parábola cuya ecuación canónica es: ${eq}`;
+        hint = `Identifica el eje (${orientation === 'vertical' ? 'x² → Vertical' : 'y² → Horizontal'}), extrae el vértice V${fmtCoord(h, k)} cambiando signos dentro de los paréntesis, y calcula p = (${fmt(4 * p)}) / 4 = ${fmt(p)}.`;
+      } else {
+        const dirText = orientation === 'vertical'
+          ? (p > 0 ? 'hacia arriba' : 'hacia abajo')
+          : (p > 0 ? 'hacia la derecha' : 'hacia la izquierda');
+        prompt = `Construye una parábola con Vértice V${fmtCoord(h, k)}, que abra ${dirText} y tenga Lado Recto LR = ${fmt(Math.abs(4 * p))}.`;
+        hint = `Como LR = |4p| = ${fmt(Math.abs(4 * p))}, entonces |p| = ${fmt(Math.abs(p))}. Como abre ${dirText}, el eje es ${orientation === 'vertical' ? 'vertical' : 'horizontal'} y el signo de p es ${p > 0 ? 'positivo (+)' : 'negativo (−)'}.`;
+      }
+
+      state.challenge.current = { orientation, h, k, p, prompt, hint };
+      state.challenge.solvedCurrent = false;
+
+      document.getElementById('challenge-number').textContent = String(state.challenge.number);
+      document.getElementById('challenge-prompt').textContent = prompt;
+      const hintEl = document.getElementById('challenge-hint-text');
+      hintEl.textContent = `Pista: ${hint}`;
+      hintEl.classList.add('hidden');
+
+      const fb = document.getElementById('challenge-feedback');
+      fb.classList.add('hidden');
+      fb.textContent = '';
+
+      // Colocar una parábola inicial neutra para que el alumno la ajuste
+      state.orientation = 'vertical';
+      state.h = 0;
+      state.k = 0;
+      state.p = 2;
+      state.lastNonZeroP = 2;
+      resetCamera();
+      updateUI();
+    }
+
+    function toggleChallengeHint() {
+      const hintEl = document.getElementById('challenge-hint-text');
+      hintEl.classList.toggle('hidden');
+    }
+
+    function checkChallenge() {
+      const target = state.challenge.current;
+      if (!target) return;
+
+      const okOrient = state.orientation === target.orientation;
+      const okH = Math.abs(state.h - target.h) < 0.05;
+      const okK = Math.abs(state.k - target.k) < 0.05;
+      const okP = Math.abs(state.p - target.p) < 0.05;
+
+      const fb = document.getElementById('challenge-feedback');
+      fb.classList.remove('hidden');
+
+      if (okOrient && okH && okK && okP) {
+        fb.className = 'text-sm rounded-lg px-3 py-2 mt-2 font-semibold bg-emerald-500/20 border border-emerald-400/50 text-emerald-100';
+        fb.textContent = '¡Excelente! La parábola cumple exactamente con todas las condiciones del reto.';
+
+        if (!state.challenge.solvedCurrent) {
+          state.challenge.solvedCurrent = true;
+          state.challenge.score += 10;
+          state.challenge.streak += 1;
+          document.getElementById('challenge-score').textContent = String(state.challenge.score);
+          document.getElementById('challenge-streak').textContent = String(state.challenge.streak);
+          const navBadge = document.getElementById('nav-streak-badge');
+          navBadge.textContent = String(state.challenge.streak);
+          navBadge.classList.remove('hidden');
+        }
+      } else {
+        const issues = [];
+        if (!okOrient) issues.push('la orientación del eje (Vertical/Horizontal)');
+        if (!okH || !okK) issues.push('las coordenadas del Vértice V(h, k)');
+        if (!okP) issues.push('el valor o signo del parámetro focal p');
+
+        fb.className = 'text-sm rounded-lg px-3 py-2 mt-2 font-medium bg-rose-500/20 border border-rose-400/50 text-rose-100';
+        fb.textContent = `Casi lo logras. Revisa: ${issues.join(', ')}.`;
+
+        if (!state.challenge.solvedCurrent) {
+          state.challenge.streak = 0;
+          document.getElementById('challenge-streak').textContent = '0';
+          document.getElementById('nav-streak-badge').classList.add('hidden');
+        }
+      }
+    }
+
+    function nextChallenge() {
+      state.challenge.number += 1;
+      generateChallenge();
+    }
+
+    // =========================================================================
+    // 8. INICIALIZACIÓN SEGURA AL CARGAR LA VENTANA
+    // =========================================================================
+    window.addEventListener('resize', resizeCanvas);
+    window.onload = function () {
+      resizeCanvas();
+      updateUI();
+    };
+  </script>
+</body>
+</html>
