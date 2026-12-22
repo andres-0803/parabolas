@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -69,30 +70,151 @@
       -webkit-user-select: none;
       -webkit-touch-callout: none;
     }
+
+    /* Barra de scroll sutil y moderna para el panel derecho en escritorio */
+    @media (min-width: 1024px) {
+      .right-panel-scroll {
+        scrollbar-width: thin;
+        scrollbar-color: #cbd5e1 transparent;
+      }
+      .right-panel-scroll::-webkit-scrollbar {
+        width: 7px;
+      }
+      .right-panel-scroll::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      .right-panel-scroll::-webkit-scrollbar-thumb {
+        background-color: #cbd5e1;
+        border-radius: 9999px;
+      }
+      .right-panel-scroll::-webkit-scrollbar-thumb:hover {
+        background-color: #94a3b8;
+      }
+    }
+
+    /* ===================================================================== */
+    /* MODO HORIZONTAL (LANDSCAPE) EN CELULARES Y TABLETS (< 1024px)         */
+    /* Pizarra fija a la izquierda + Panel derecho con scroll independiente  */
+    /* ===================================================================== */
+    @media (orientation: landscape) and (min-width: 560px) and (max-width: 1023px) {
+      #workspace-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+        gap: 0.75rem;
+        align-items: start;
+      }
+
+      #board-column {
+        position: sticky;
+        top: 0.5rem;
+        max-height: calc(100dvh - 1rem);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding-right: 2px;
+      }
+
+      #canvas-wrapper {
+        height: clamp(210px, 66dvh, 440px) !important;
+        min-height: 210px;
+      }
+
+      #right-panel {
+        position: sticky;
+        top: 0.5rem;
+        max-height: calc(100dvh - 1rem);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding-right: 0.25rem;
+        padding-bottom: 1rem;
+        scrollbar-width: thin;
+        scrollbar-color: #cbd5e1 transparent;
+      }
+
+      #right-panel::-webkit-scrollbar,
+      #board-column::-webkit-scrollbar {
+        width: 5px;
+      }
+      #right-panel::-webkit-scrollbar-thumb,
+      #board-column::-webkit-scrollbar-thumb {
+        background-color: #cbd5e1;
+        border-radius: 9999px;
+      }
+
+      /* Mostrar las 3 tarjetas apiladas y scrolleables a la derecha */
+      #controls-card,
+      #equations-card,
+      #elements-card {
+        display: block !important;
+        padding: 0.75rem;
+      }
+
+      /* Ocultar ayudas exclusivas de modo vertical */
+      #mobile-subtabs,
+      #mobile-eq-bar,
+      #btn-expand-canvas {
+        display: none !important;
+      }
+
+      /* Ajustar botones de paso para evitar desbordes horizontales en teléfonos compactos */
+      #controls-card .step-btn {
+        min-width: 36px;
+        min-height: 36px;
+      }
+      #controls-card .param-input {
+        width: 3.4rem;
+        min-height: 36px;
+        font-size: 0.9rem;
+      }
+    }
+
+    /* Encabezado compacto y no fijo en pantallas horizontales bajas (celulares) */
+    @media (orientation: landscape) and (max-height: 540px) {
+      #app-header {
+        position: relative;
+      }
+      #header-inner {
+        flex-direction: row;
+        align-items: center;
+        padding-top: 0.4rem;
+        padding-bottom: 0.4rem;
+        gap: 0.5rem;
+      }
+      #header-subtitle {
+        display: none;
+      }
+      #app-header nav {
+        width: auto;
+      }
+      #app-header .tab-btn {
+        min-height: 36px;
+        padding: 0.25rem 0.7rem;
+        font-size: 0.75rem;
+      }
+      #board-column,
+      #right-panel {
+        top: 0.5rem;
+        max-height: calc(100dvh - 1rem);
+      }
+    }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col overflow-x-hidden">
-
-  <!-- ========================================================= -->
-  <!-- ENCABEZADO Y NAVEGACIÓN                                   -->
-  <!-- ========================================================= -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
-    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-col md:flex-row md:items-center justify-between gap-3">
-      <!-- Logotipo y Título -->
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 text-white flex items-center justify-center shadow-sm shrink-0">
-          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M4 20 Q 12 2 20 20" />
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col overflow-x-clip">
+  <!-- Encabezado Superior -->
+  <header id="app-header" class="bg-white/95 backdrop-blur-md border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div id="header-inner" class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 sm:py-3 flex flex-col md:flex-row md:items-center justify-between gap-2.5">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 text-white flex items-center justify-center shadow-sm shrink-0">
+          <svg class="w-5 h-5 sm:w-6 sm:h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 5c2.5 14 13.5 14 16 0" />
             <circle cx="12" cy="11" r="1.5" fill="currentColor" />
-            <line x1="3" y1="20" x2="21" y2="20" stroke-dasharray="2 2" stroke-opacity="0.6" />
           </svg>
         </div>
-        <div>
-          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 leading-tight">
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 leading-tight truncate">
             Laboratorio Interactivo de Parábolas
           </h1>
-          <p class="text-xs text-slate-500 font-medium">
-            Geometría Analítica • Exploración visual, ecuaciones y práctica
+          <p id="header-subtitle" class="text-xs text-slate-500 truncate">
+            Explora vértice, foco, directriz, lado recto y ecuaciones en tiempo real
           </p>
         </div>
       </div>
@@ -169,10 +291,10 @@
       </div>
 
       <!-- Layout Principal: Canvas a la izquierda + Controles y Ecuaciones a la derecha -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start">
+      <div id="workspace-grid" class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start">
 
-        <!-- COLUMNA IZQUIERDA: PLANO CARTESIANO + TOGGLES -->
-        <div class="lg:col-span-7 xl:col-span-8 space-y-3 sm:space-y-4">
+        <!-- COLUMNA IZQUIERDA: PLANO CARTESIANO + TOGGLES (Fija al desplazarse en escritorio y celular horizontal) -->
+        <div id="board-column" class="lg:col-span-7 xl:col-span-8 space-y-3 sm:space-y-4 lg:sticky lg:top-[84px]">
           <!-- Contenedor del Canvas -->
           <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
             <!-- Barra superior del plano -->
@@ -200,7 +322,7 @@
             </div>
 
             <!-- Lienzo HTML5 Canvas -->
-            <div id="canvas-wrapper" class="relative w-full h-[46dvh] min-h-[300px] sm:h-[520px] lg:h-[580px] bg-white transition-[height] duration-200">
+            <div id="canvas-wrapper" class="relative w-full h-[46dvh] min-h-[300px] sm:h-[520px] lg:h-[clamp(380px,56vh,560px)] bg-white transition-[height] duration-200">
               <canvas id="parabolaCanvas" class="w-full h-full block cursor-grab"></canvas>
 
               <!-- Etiqueta flotante desplazada hacia arriba del dedo al arrastrar V, F o P -->
@@ -221,8 +343,8 @@
               </div>
             </div>
 
-            <!-- Barra compacta de Ecuación Canónica en vivo (solo en móvil/tablet) -->
-            <div class="lg:hidden px-3.5 py-2.5 bg-indigo-50/90 border-t border-indigo-100 flex items-center justify-between gap-2">
+            <!-- Barra compacta de Ecuación Canónica en vivo (solo en móvil vertical) -->
+            <div id="mobile-eq-bar" class="lg:hidden px-3.5 py-2.5 bg-indigo-50/90 border-t border-indigo-100 flex items-center justify-between gap-2">
               <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-700 shrink-0">Canónica</span>
               <div id="mobile-eq-live" class="font-mono text-sm font-bold text-slate-900 text-right truncate"></div>
             </div>
@@ -281,11 +403,11 @@
           </div>
         </div>
 
-        <!-- COLUMNA DERECHA: CONTROLES, ECUACIONES Y TABLA DE ELEMENTOS -->
-        <div class="lg:col-span-5 xl:col-span-4 space-y-4">
+        <!-- COLUMNA DERECHA: CONTROLES, ECUACIONES Y TABLA DE ELEMENTOS (Con scroll independiente en escritorio y celular horizontal) -->
+        <div id="right-panel" class="lg:col-span-5 xl:col-span-4 space-y-4 lg:sticky lg:top-[84px] lg:max-h-[calc(100vh-100px)] lg:overflow-y-auto lg:pr-2 lg:pb-4 right-panel-scroll">
 
-          <!-- Sub-pestañas rápidas solo para móvil/tablet -->
-          <div class="lg:hidden grid grid-cols-3 bg-slate-200/80 p-1 rounded-2xl gap-1" role="tablist" aria-label="Paneles de parámetros">
+          <!-- Sub-pestañas rápidas solo para móvil vertical -->
+          <div id="mobile-subtabs" class="lg:hidden grid grid-cols-3 bg-slate-200/80 p-1 rounded-2xl gap-1" role="tablist" aria-label="Paneles de parámetros">
             <button id="subtab-controls" onclick="switchMobileSubtab('controls')" class="min-h-[44px] rounded-xl text-xs sm:text-sm font-bold bg-white text-indigo-700 shadow-sm transition">
               Controles
             </button>
@@ -348,9 +470,9 @@
                     <span class="text-xs font-medium text-slate-600">Vértice X</span>
                   </label>
                   <div class="flex items-center gap-1.5">
-                    <button type="button" onclick="stepParam('h', -0.5)" aria-label="Disminuir h en 0.5" class="min-w-[44px] min-h-[44px] rounded-xl bg-sky-50 hover:bg-sky-100 active:bg-sky-200 border border-sky-200 text-sky-800 font-bold text-lg flex items-center justify-center transition">−</button>
-                    <input id="input-h" type="number" min="-8" max="8" step="0.5" value="0" class="w-16 min-h-[44px] text-center font-mono text-base font-bold text-sky-700 bg-sky-50 border border-sky-200 rounded-xl px-1 focus:outline-none focus:ring-2 focus:ring-sky-500" />
-                    <button type="button" onclick="stepParam('h', 0.5)" aria-label="Aumentar h en 0.5" class="min-w-[44px] min-h-[44px] rounded-xl bg-sky-50 hover:bg-sky-100 active:bg-sky-200 border border-sky-200 text-sky-800 font-bold text-lg flex items-center justify-center transition">+</button>
+                    <button type="button" onclick="stepParam('h', -0.5)" aria-label="Disminuir h en 0.5" class="step-btn min-w-[44px] min-h-[44px] rounded-xl bg-sky-50 hover:bg-sky-100 active:bg-sky-200 border border-sky-200 text-sky-800 font-bold text-lg flex items-center justify-center transition">−</button>
+                    <input id="input-h" type="number" min="-8" max="8" step="0.5" value="0" class="param-input w-16 min-h-[44px] text-center font-mono text-base font-bold text-sky-700 bg-sky-50 border border-sky-200 rounded-xl px-1 focus:outline-none focus:ring-2 focus:ring-sky-500" />
+                    <button type="button" onclick="stepParam('h', 0.5)" aria-label="Aumentar h en 0.5" class="step-btn min-w-[44px] min-h-[44px] rounded-xl bg-sky-50 hover:bg-sky-100 active:bg-sky-200 border border-sky-200 text-sky-800 font-bold text-lg flex items-center justify-center transition">+</button>
                   </div>
                 </div>
                 <input id="slider-h" type="range" min="-8" max="8" step="0.5" value="0" class="w-full slider-h" />
@@ -364,9 +486,9 @@
                     <span class="text-xs font-medium text-slate-600">Vértice Y</span>
                   </label>
                   <div class="flex items-center gap-1.5">
-                    <button type="button" onclick="stepParam('k', -0.5)" aria-label="Disminuir k en 0.5" class="min-w-[44px] min-h-[44px] rounded-xl bg-purple-50 hover:bg-purple-100 active:bg-purple-200 border border-purple-200 text-purple-800 font-bold text-lg flex items-center justify-center transition">−</button>
-                    <input id="input-k" type="number" min="-8" max="8" step="0.5" value="0" class="w-16 min-h-[44px] text-center font-mono text-base font-bold text-purple-700 bg-purple-50 border border-purple-200 rounded-xl px-1 focus:outline-none focus:ring-2 focus:ring-purple-500" />
-                    <button type="button" onclick="stepParam('k', 0.5)" aria-label="Aumentar k en 0.5" class="min-w-[44px] min-h-[44px] rounded-xl bg-purple-50 hover:bg-purple-100 active:bg-purple-200 border border-purple-200 text-purple-800 font-bold text-lg flex items-center justify-center transition">+</button>
+                    <button type="button" onclick="stepParam('k', -0.5)" aria-label="Disminuir k en 0.5" class="step-btn min-w-[44px] min-h-[44px] rounded-xl bg-purple-50 hover:bg-purple-100 active:bg-purple-200 border border-purple-200 text-purple-800 font-bold text-lg flex items-center justify-center transition">−</button>
+                    <input id="input-k" type="number" min="-8" max="8" step="0.5" value="0" class="param-input w-16 min-h-[44px] text-center font-mono text-base font-bold text-purple-700 bg-purple-50 border border-purple-200 rounded-xl px-1 focus:outline-none focus:ring-2 focus:ring-purple-500" />
+                    <button type="button" onclick="stepParam('k', 0.5)" aria-label="Aumentar k en 0.5" class="step-btn min-w-[44px] min-h-[44px] rounded-xl bg-purple-50 hover:bg-purple-100 active:bg-purple-200 border border-purple-200 text-purple-800 font-bold text-lg flex items-center justify-center transition">+</button>
                   </div>
                 </div>
                 <input id="slider-k" type="range" min="-8" max="8" step="0.5" value="0" class="w-full slider-k" />
@@ -380,9 +502,9 @@
                     <span class="text-xs font-medium text-slate-600">Parámetro focal</span>
                   </label>
                   <div class="flex items-center gap-1.5">
-                    <button type="button" onclick="stepParam('p', -0.5)" aria-label="Disminuir p en 0.5" class="min-w-[44px] min-h-[44px] rounded-xl bg-orange-50 hover:bg-orange-100 active:bg-orange-200 border border-orange-200 text-orange-800 font-bold text-lg flex items-center justify-center transition">−</button>
-                    <input id="input-p" type="number" min="-5" max="5" step="0.25" value="2" class="w-16 min-h-[44px] text-center font-mono text-base font-bold text-orange-700 bg-orange-50 border border-orange-200 rounded-xl px-1 focus:outline-none focus:ring-2 focus:ring-orange-500" />
-                    <button type="button" onclick="stepParam('p', 0.5)" aria-label="Aumentar p en 0.5" class="min-w-[44px] min-h-[44px] rounded-xl bg-orange-50 hover:bg-orange-100 active:bg-orange-200 border border-orange-200 text-orange-800 font-bold text-lg flex items-center justify-center transition">+</button>
+                    <button type="button" onclick="stepParam('p', -0.5)" aria-label="Disminuir p en 0.5" class="step-btn min-w-[44px] min-h-[44px] rounded-xl bg-orange-50 hover:bg-orange-100 active:bg-orange-200 border border-orange-200 text-orange-800 font-bold text-lg flex items-center justify-center transition">−</button>
+                    <input id="input-p" type="number" min="-5" max="5" step="0.25" value="2" class="param-input w-16 min-h-[44px] text-center font-mono text-base font-bold text-orange-700 bg-orange-50 border border-orange-200 rounded-xl px-1 focus:outline-none focus:ring-2 focus:ring-orange-500" />
+                    <button type="button" onclick="stepParam('p', 0.5)" aria-label="Aumentar p en 0.5" class="step-btn min-w-[44px] min-h-[44px] rounded-xl bg-orange-50 hover:bg-orange-100 active:bg-orange-200 border border-orange-200 text-orange-800 font-bold text-lg flex items-center justify-center transition">+</button>
                   </div>
                 </div>
                 <input id="slider-p" type="range" min="-5" max="5" step="0.25" value="2" class="w-full slider-p" />
@@ -1948,6 +2070,13 @@
     // 8. INICIALIZACIÓN SEGURA AL CARGAR LA VENTANA
     // =========================================================================
     window.addEventListener('resize', resizeCanvas);
+    window.addEventListener('orientationchange', () => {
+      setTimeout(resizeCanvas, 180);
+    });
+    if (typeof ResizeObserver !== 'undefined') {
+      const canvasResizeObserver = new ResizeObserver(() => resizeCanvas());
+      canvasResizeObserver.observe(canvasWrapper);
+    }
     window.onload = function () {
       resizeCanvas();
       updateUI();
@@ -1955,3 +2084,4 @@
   </script>
 </body>
 </html>
+```
